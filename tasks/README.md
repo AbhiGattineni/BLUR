@@ -1,21 +1,30 @@
 # Task queue — BLUR Phase 0
 
-Work top to bottom. One task at a time. A task is TODO until its acceptance criteria are met and the user has verified it in the Unity Editor.
+Work top to bottom, one group at a time. A task is TODO until its acceptance criteria are met and the user has verified it in the Unity Editor.
 
-## How a task is done
+## Groups
 
-Standing rule: commit, push, and deploy every change, every time. A task is not done until it is pushed to main and visible on GitHub.
+Tasks run in groups of 5 to 10. One Claude run takes one whole group, in order, skipping tasks already DONE.
 
-1. Read the whole task file. It is self-contained.
-2. Implement it.
-3. Set the task file Status to DONE and fill in "What changed".
-4. Commit everything with a message like `task 002: car controller`, push to main, and confirm the push is visible on GitHub.
-5. Muse checks the repo and queues the next task.
+| Group | Tasks | What it is | Status |
+|---|---|---|---|
+| 1 | 001-006 | Phase 0 prototype | In progress (002 done) |
+
+## How a group is done
+
+Standing rule: commit, push, and deploy every change, every time. A group is not done until it is pushed to main and visible on GitHub.
+
+1. Read each task file in the group, in order. Each file is self-contained.
+2. Implement one task at a time.
+3. After each task, set its file Status to DONE and fill in "What changed".
+4. Commit each task separately with a message like `task 003: oval track`.
+5. When the group is done, push to main and confirm the push is visible on GitHub.
+6. Muse checks the repo and queues the next group.
 
 ## Queue
 
 | # | Task | Owner | Status |
-|---|------|-------|--------|
+|---|---|---|---|
 | 001 | Create the Unity project | User (needs Unity Hub on PC) | TODO |
 | 002 | Car controller (drive and steer) | Claude | DONE (code committed; waiting for the user to check it in the Unity Editor) |
 | 003 | Oval track (built by an Editor setup script) | Claude | TODO |
