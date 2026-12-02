@@ -1,6 +1,6 @@
 # Task 004 — Nitro power-up
 
-Status: TODO
+Status: DONE (code committed; waiting for the user to check it in the Unity Editor)
 Owner: Claude
 
 ## Goal
@@ -44,4 +44,25 @@ The other five power-ups, AI use of Nitro, damage or health, sound, split-screen
 
 ## What changed
 
-(none yet — Claude fills this in: files touched, how it was verified)
+Files:
+
+- Added `Assets/_Project/Scripts/NitroPickup.cs`: a trigger on the track. Driving through it gives the car one Nitro, but only if it isn't already holding one; otherwise the pickup stays put. It hides, then comes back after `respawnTime` (5 s). The cyan cube spins.
+- Added `Assets/_Project/Scripts/PowerUpHolder.cs`, on the player car:
+  - Holds one power-up and fires it with `fireKey` (Space).
+  - Nitro lasts `nitroDuration` (3 s). It raises top speed to `nitroTopSpeedMultiplier` x normal (1.5x, so 45 m/s) and pushes the car forward at `nitroAcceleration` (40 m/s per second).
+  - While boosting, the camera field of view widens by `nitroFovKick` (15 degrees) and the car body flashes cyan.
+  - HUD: "NITRO READY" in the top-left corner while Nitro is held. It's drawn with Unity's built-in IMGUI (`OnGUI`), so no Canvas, package or font setup is needed.
+- Changed `Assets/_Project/Scripts/CarController.cs`: added `StartBoost`/`StopBoost`. After a boost, the car eases back down to normal top speed instead of snapping. Holding S during a boost cancels the push.
+- Changed `Assets/_Project/Scripts/FollowCamera.cs`: added a smoothed FOV kick (`SetFovKick`).
+- Changed `Assets/_Project/Scripts/Editor/SetupPrototypeScene.cs`:
+  - Places one `NitroPickup` across the road on the front straight, 35 m after the start line. Its trigger is 10 m wide, so it catches the car in either lane.
+  - Adds `PowerUpHolder` to `PlayerCar`.
+
+How it was verified: Claude can't run the Unity Editor or compile C# here, so this hasn't been playtested. The code was reviewed by hand.
+
+How to verify:
+
+1. Open the Prototype scene, run **BLUR > Setup Prototype Scene** again so the pickup is added, then press Ctrl+S.
+2. Press Play and drive straight ahead through the spinning cyan cube. The HUD should say NITRO READY and the cube should vanish.
+3. Press Space. The car should surge for about 3 s, with a wider view and a flashing body.
+4. The cube should be back about 5 s after you took it. Driving through it while already holding Nitro does nothing.

@@ -18,10 +18,27 @@ public class FollowCamera : MonoBehaviour
     public float positionSmoothing = 6f;
     [Tooltip("How quickly the camera turns to face the look-ahead point. Higher = tighter.")]
     public float rotationSmoothing = 8f;
+    [Tooltip("How quickly the field of view moves toward its target (used by the Nitro kick).")]
+    public float fovSmoothing = 4f;
+
+    Camera cam;
+    float baseFov;
+    float fovKick;
 
     void Start()
     {
+        cam = GetComponent<Camera>();
+        if (cam != null)
+        {
+            baseFov = cam.fieldOfView;
+        }
         SnapToTarget();
+    }
+
+    // Widen the field of view by this many degrees (0 = back to normal).
+    public void SetFovKick(float extraDegrees)
+    {
+        fovKick = extraDegrees;
     }
 
     void LateUpdate()
@@ -40,6 +57,11 @@ public class FollowCamera : MonoBehaviour
         Vector3 lookPoint = target.position + flatForward * lookAhead + Vector3.up * lookHeight;
         Quaternion desiredRotation = Quaternion.LookRotation(lookPoint - transform.position, Vector3.up);
         transform.rotation = Quaternion.Slerp(transform.rotation, desiredRotation, 1f - Mathf.Exp(-rotationSmoothing * dt));
+
+        if (cam != null)
+        {
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, baseFov + fovKick, 1f - Mathf.Exp(-fovSmoothing * dt));
+        }
     }
 
     // Jump straight to the follow position (used at start so the camera does not swoop in).

@@ -42,6 +42,24 @@ public class CarController : MonoBehaviour
     float throttleInput;
     float steerInput;
 
+    // Boost (used by Nitro): raises top speed and pushes the car forward.
+    bool boosting;
+    float boostTopSpeedMultiplier = 1f;
+    float boostAcceleration;
+
+    public void StartBoost(float topSpeedMultiplier, float acceleration)
+    {
+        boosting = true;
+        boostTopSpeedMultiplier = topSpeedMultiplier;
+        boostAcceleration = acceleration;
+    }
+
+    public void StopBoost()
+    {
+        boosting = false;
+        boostTopSpeedMultiplier = 1f;
+    }
+
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -109,12 +127,20 @@ public class CarController : MonoBehaviour
         float sideSpeed = Vector3.Dot(velocity, right);
 
         // --- Throttle, brake, reverse ---
-        if (throttleInput > 0.01f)
+        float maxForwardSpeed = topSpeed * boostTopSpeedMultiplier;
+        if (boosting && throttleInput >= -0.01f)
+        {
+            // Boost pushes the car forward on its own; braking cancels the push.
+            forwardSpeed = Mathf.MoveTowards(forwardSpeed, maxForwardSpeed, boostAcceleration * dt);
+        }
+        else if (throttleInput > 0.01f)
         {
             if (forwardSpeed < -0.5f)
                 forwardSpeed = Mathf.MoveTowards(forwardSpeed, 0f, brakeForce * throttleInput * dt);
+            else if (forwardSpeed > maxForwardSpeed)
+                forwardSpeed = Mathf.MoveTowards(forwardSpeed, maxForwardSpeed, coastDrag * dt); // ease down after a boost
             else
-                forwardSpeed = Mathf.MoveTowards(forwardSpeed, topSpeed, acceleration * throttleInput * dt);
+                forwardSpeed = Mathf.MoveTowards(forwardSpeed, maxForwardSpeed, acceleration * throttleInput * dt);
         }
         else if (throttleInput < -0.01f)
         {

@@ -24,6 +24,7 @@ public static class SetupPrototypeScene
     const float BarrierThickness = 1f;
     const float StartGridBack = 6f;  // how far behind the start line the cars sit
     const float LaneOffset = 3.5f;   // distance of each grid slot from the centerline
+    const float NitroPickupDistance = 35f; // meters after the start line
 
     public static float PathLength => 2f * StraightLength + 2f * Mathf.PI * CornerRadius;
 
@@ -41,11 +42,13 @@ public static class SetupPrototypeScene
         BuildBarriers(root.transform);
         BuildStartLine(root.transform);
         BuildWaypoints(root.transform);
+        BuildNitroPickup(root.transform);
         Undo.RegisterCreatedObjectUndo(root, "Setup Prototype Track");
 
         // --- Player car on the start grid (inner lane) ---
         GridSlot(-LaneOffset, out Vector3 playerPos, out Quaternion playerRot);
         var car = CreatePlayerCar.BuildCar(CreatePlayerCar.CarName, playerPos, playerRot, "CarBody", CreatePlayerCar.PlayerColor);
+        car.AddComponent<PowerUpHolder>();
         Undo.RegisterCreatedObjectUndo(car, "Create Player Car");
         CreatePlayerCar.SetupFollowCamera(car.transform);
 
@@ -203,6 +206,28 @@ public static class SetupPrototypeScene
             wp.transform.position = p;
             wp.transform.rotation = Quaternion.LookRotation(f, Vector3.up);
         }
+    }
+
+    // One Nitro pickup on the front straight, 35 m after the start line, across the middle of the road.
+    static void BuildNitroPickup(Transform parent)
+    {
+        PointAt(NitroPickupDistance, out Vector3 p, out Vector3 f);
+        var pickup = new GameObject("NitroPickup");
+        pickup.transform.SetParent(parent, false);
+        pickup.transform.position = p;
+        pickup.transform.rotation = Quaternion.LookRotation(f, Vector3.up);
+
+        var trigger = pickup.AddComponent<BoxCollider>();
+        trigger.isTrigger = true;
+        trigger.center = new Vector3(0f, 1.5f, 0f);
+        trigger.size = new Vector3(10f, 3f, 3f); // wide enough to catch a car in either lane
+
+        var visual = CreatePlayerCar.AddPart(pickup, "Visual", PrimitiveType.Cube, new Vector3(0f, 1.3f, 0f),
+            new Vector3(45f, 0f, 45f), new Vector3(1.2f, 1.2f, 1.2f),
+            CreatePlayerCar.GetOrCreateMaterial("Nitro", new Color(0.2f, 0.9f, 1f)));
+
+        var nitro = pickup.AddComponent<NitroPickup>();
+        nitro.visual = visual;
     }
 
     static void RemoveIfExists(string name)
