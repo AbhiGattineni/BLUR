@@ -8,7 +8,7 @@ Tasks run in groups of 5 to 10. One Claude run takes one whole group, in order, 
 
 | Group | Tasks | What it is | Status |
 |---|---|---|---|
-| 1 | 001-006 | Phase 0 prototype | In progress (002 done) |
+| 1 | 001-006 | Phase 0 prototype | In progress (002-005 done; waiting on the user for 001 and 006) |
 
 ## How a group is done
 
@@ -27,9 +27,9 @@ Standing rule: commit, push, and deploy every change, every time. A group is not
 |---|---|---|---|
 | 001 | Create the Unity project | User (needs Unity Hub on PC) | TODO |
 | 002 | Car controller (drive and steer) | Claude | DONE (code committed; waiting for the user to check it in the Unity Editor) |
-| 003 | Oval track (built by an Editor setup script) | Claude | TODO |
-| 004 | Nitro power-up | Claude | TODO |
-| 005 | AI opponent and lap timer | Claude | TODO |
+| 003 | Oval track (built by an Editor setup script) | Claude | DONE (code committed; waiting for the user to check it in the Unity Editor) |
+| 004 | Nitro power-up | Claude | DONE (code committed; waiting for the user to check it in the Unity Editor) |
+| 005 | AI opponent and lap timer | Claude | DONE (code committed; waiting for the user to check it in the Unity Editor) |
 | 006 | Prototype playtest pass | User + Claude | TODO |
 
 ## Status meanings
