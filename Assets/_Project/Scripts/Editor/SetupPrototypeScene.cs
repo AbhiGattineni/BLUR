@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 // Editor menu: BLUR > Setup Prototype Scene
 // Builds the Phase 0 oval track from primitives in the open scene and puts the player car
@@ -52,6 +53,8 @@ public static class SetupPrototypeScene
         // --- Player car on the start grid (inner lane) ---
         GridSlot(-LaneOffset, out Vector3 playerPos, out Quaternion playerRot);
         var car = CreatePlayerCar.BuildCar(CreatePlayerCar.CarName, playerPos, playerRot, "CarBody", CreatePlayerCar.PlayerColor);
+        var carInput = car.AddComponent<CarInput>();
+        carInput.actions = LoadInputActions();
         car.AddComponent<PowerUpHolder>();
         car.AddComponent<LapTimer>();
         Undo.RegisterCreatedObjectUndo(car, "Create Player Car");
@@ -262,6 +265,18 @@ public static class SetupPrototypeScene
 
         var nitro = pickup.AddComponent<NitroPickup>();
         nitro.visual = visual;
+    }
+
+    public const string InputActionsPath = "Assets/_Project/Input/PlayerInputActions.inputactions";
+
+    public static InputActionAsset LoadInputActions()
+    {
+        var asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
+        if (asset == null)
+        {
+            Debug.LogError("BLUR: input actions not found at " + InputActionsPath + ". Is the Input System package installed?");
+        }
+        return asset;
     }
 
     static void RemoveIfExists(string name)

@@ -1,12 +1,11 @@
 using UnityEngine;
 
 // Holds one power-up at a time and fires it. Phase 0 has only Nitro.
-// Put this on the player car (next to CarController). Fire with Space by default.
+// Put this on the player car (next to CarController and CarInput).
+// Fire uses the FirePowerUp action (Space on keyboard, A / Cross on a gamepad).
 [RequireComponent(typeof(CarController))]
 public class PowerUpHolder : MonoBehaviour
 {
-    public KeyCode fireKey = KeyCode.Space;
-
     [Header("Nitro")]
     [Tooltip("How long the boost lasts, in seconds.")]
     public float nitroDuration = 3f;
@@ -24,6 +23,7 @@ public class PowerUpHolder : MonoBehaviour
     public bool HasNitro { get; private set; }
 
     CarController car;
+    CarInput input;
     FollowCamera followCamera;
     Material bodyMaterial;
     Color bodyBaseColor;
@@ -33,6 +33,7 @@ public class PowerUpHolder : MonoBehaviour
     void Awake()
     {
         car = GetComponent<CarController>();
+        input = GetComponent<CarInput>();
 
         if (bodyRenderer == null)
         {
@@ -70,12 +71,10 @@ public class PowerUpHolder : MonoBehaviour
 
     void Update()
     {
-#if ENABLE_LEGACY_INPUT_MANAGER
-        if (HasNitro && boostTimeLeft <= 0f && Input.GetKeyDown(fireKey))
+        if (HasNitro && boostTimeLeft <= 0f && input != null && input.WasFirePressed())
         {
             FireNitro();
         }
-#endif
 
         if (boostTimeLeft > 0f)
         {

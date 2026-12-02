@@ -22,7 +22,12 @@ public class AIOpponent : MonoBehaviour
     void Awake()
     {
         car = GetComponent<CarController>();
-        car.useExternalInput = true;
+        // The AI drives this car, so switch off player input if the car has it.
+        var playerInput = GetComponent<CarInput>();
+        if (playerInput != null)
+        {
+            playerInput.enabled = false;
+        }
         rb = GetComponent<Rigidbody>();
     }
 

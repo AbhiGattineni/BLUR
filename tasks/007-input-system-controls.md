@@ -1,6 +1,6 @@
 # Task 007 — Input System + controls mapping
 
-Status: TODO
+Status: DONE (code committed; waiting for the user to check it in the Unity Editor)
 Owner: Claude
 
 ## Goal
@@ -45,8 +45,47 @@ Split-screen cameras (task 009), spawning 4 cars (task 010), per-player HUD (tas
 
 ## Controls mapping
 
-(none yet — Claude fills this in)
+Action map `Driving` in `Assets/_Project/Input/PlayerInputActions.inputactions`:
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Accelerate | W, Up arrow | Right trigger |
+| BrakeReverse (hold to brake, keep holding to reverse) | S, Down arrow | Left trigger |
+| Steer | A / D, Left / Right arrows | Left stick (X axis), D-pad left / right |
+| FirePowerUp | Space | South button (A on Xbox, Cross on PlayStation) |
+
+Player slots (the `CarInput` Player Slot field):
+
+- 0 = any device: keyboard and every gamepad. This is for single-player testing and is what the setup script uses for now.
+- 1 = keyboard only.
+- 2, 3, 4 = the 1st, 2nd and 3rd connected gamepad.
+
+Each car gets its own copy of the actions, limited to its slot's device, so players never share input.
+
+**Active Input Handling: set to Both** (Edit > Project Settings > Player > Other Settings > Active Input Handling). The project doesn't exist in the repo yet (task 001), so Claude couldn't save this setting; the user sets it once.
 
 ## What changed
 
-(none yet — Claude fills this in: files touched, how it was verified)
+Files:
+
+- Added `Assets/_Project/Input/PlayerInputActions.inputactions`: one action map, `Driving`, with the bindings above, plus Keyboard and Gamepad control schemes.
+- Added `Assets/_Project/Scripts/CarInput.cs`:
+  - Reads the actions and passes throttle (Accelerate minus BrakeReverse) and steer to `CarController.SetInput`.
+  - Keyboard input ramps at 3 per second with snap, which is what the old Input Manager did, so keyboard driving feels the same as Phase 0. Gamepad input is passed through as-is.
+  - Each car limits its actions copy to its player slot's device.
+- Changed `Assets/_Project/Scripts/CarController.cs`: removed all legacy `Input.GetAxis` reads and the `useExternalInput` flag. Input now only arrives through `SetInput`. Driving values are unchanged.
+- Changed `Assets/_Project/Scripts/PowerUpHolder.cs`: fire now uses the `FirePowerUp` action through `CarInput` instead of `Input.GetKeyDown(Space)`. The `fireKey` field is gone.
+- Changed `Assets/_Project/Scripts/AIOpponent.cs`: switches off `CarInput` on its car, if present, instead of setting the old flag.
+- Changed `Assets/_Project/Scripts/Editor/SetupPrototypeScene.cs`: adds `CarInput` (slot 0, actions asset assigned) to `PlayerCar`.
+- A search of `Assets/` finds no legacy `Input.` reads left.
+
+Not done by Claude: installing the package. Task 001 hasn't created the project yet, so there's no `Packages/manifest.json` to edit. Unity 6's URP 3D template already includes `com.unity.inputsystem`. If it's missing, install **Input System** from Window > Package Manager > Unity Registry. No other packages are needed.
+
+How it was verified: Claude can't run the Unity Editor or compile C# here, so this hasn't been playtested. The actions file was generated as valid JSON in the Input System format, and the code was reviewed by hand against the Input System 1.x API.
+
+How to verify:
+
+1. Check the Input System package is installed (Window > Package Manager) and Active Input Handling is set to Both.
+2. Run **BLUR > Setup Prototype Scene**, save, and press Play.
+3. Keyboard: drive with WASD and the arrow keys, and fire Nitro with Space. It should feel like Phase 0.
+4. Gamepad: right trigger accelerates, left trigger brakes and then reverses, the left stick or D-pad steers, and A / Cross fires.

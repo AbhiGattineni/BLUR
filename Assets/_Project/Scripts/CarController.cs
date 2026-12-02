@@ -3,7 +3,7 @@ using UnityEngine;
 // Arcade car controller for the Phase 0 prototype.
 // Rigidbody-based, no wheel colliders. The script sets the car's velocity
 // directly each physics step, so the driving feel comes only from the values below.
-// Input: Unity's legacy Input Manager ("Vertical" = W/S or Up/Down, "Horizontal" = A/D or Left/Right).
+// Input comes in through SetInput: from CarInput for a player, or from AIOpponent for the AI.
 [RequireComponent(typeof(Rigidbody))]
 public class CarController : MonoBehaviour
 {
@@ -38,15 +38,11 @@ public class CarController : MonoBehaviour
     [Tooltip("How far below the car's pivot the ground can be and still count as grounded.")]
     public float groundCheckDistance = 0.3f;
 
-    [Header("Control")]
-    [Tooltip("Off = keyboard drives this car. On = another script (the AI) drives it through SetInput.")]
-    public bool useExternalInput;
-
     Rigidbody rb;
     float throttleInput;
     float steerInput;
 
-    // Used by the AI: throttle -1..1 (negative = brake/reverse), steer -1..1 (negative = left).
+    // Called every frame by CarInput or AIOpponent: throttle -1..1 (negative = brake/reverse), steer -1..1 (negative = left).
     public void SetInput(float throttle, float steer)
     {
         throttleInput = Mathf.Clamp(throttle, -1f, 1f);
@@ -98,31 +94,6 @@ public class CarController : MonoBehaviour
             col.sharedMaterial = noFriction;
         }
     }
-
-    void Update()
-    {
-        if (useExternalInput)
-        {
-            return;
-        }
-
-#if ENABLE_LEGACY_INPUT_MANAGER
-        throttleInput = Input.GetAxis("Vertical");
-        steerInput = Input.GetAxis("Horizontal");
-#else
-        throttleInput = 0f;
-        steerInput = 0f;
-        if (!warnedAboutInput)
-        {
-            warnedAboutInput = true;
-            Debug.LogError("CarController uses the legacy Input Manager. Set Edit > Project Settings > Player > Other Settings > Active Input Handling to 'Both', then restart the Editor.");
-        }
-#endif
-    }
-
-#if !ENABLE_LEGACY_INPUT_MANAGER
-    bool warnedAboutInput;
-#endif
 
     void FixedUpdate()
     {
