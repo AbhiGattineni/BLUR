@@ -1,4 +1,4 @@
-# Task queue — BLUR Phase 0
+# Task queue — BLUR
 
 Work top to bottom, one group at a time. A task is TODO until its acceptance criteria are met and the user has verified it in the Unity Editor.
 
@@ -9,6 +9,7 @@ Tasks run in groups of 5 to 10. One Claude run takes one whole group, in order, 
 | Group | Tasks | What it is | Status |
 |---|---|---|---|
 | 1 | 001-006 | Phase 0 prototype | In progress (002-005 done; waiting on the user for 001 and 006) |
+| 2 | 007-013 | Phase 1: split-screen + 4 controllers | TODO (starts after group 1 is verified) |
 
 ## How a group is done
 
@@ -31,6 +32,13 @@ Standing rule: commit, push, and deploy every change, every time. A group is not
 | 004 | Nitro power-up | Claude | DONE (code committed; waiting for the user to check it in the Unity Editor) |
 | 005 | AI opponent and lap timer | Claude | DONE (code committed; waiting for the user to check it in the Unity Editor) |
 | 006 | Prototype playtest pass | User + Claude | TODO |
+| 007 | Input System + controls mapping | Claude | TODO |
+| 008 | Arcade vehicle template | Claude | TODO |
+| 009 | 4-player split-screen rendering | Claude | TODO |
+| 010 | Player assignment + spawn | Claude | TODO |
+| 011 | Per-player HUD | Claude | TODO |
+| 012 | Split-screen FPS test + performance pass | Claude | TODO |
+| 013 | Phase 1 playtest pass | User + Claude | TODO |
 
 ## Status meanings
 
