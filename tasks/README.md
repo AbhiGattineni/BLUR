@@ -4,10 +4,13 @@ Work top to bottom. One task at a time. A task is TODO until its acceptance crit
 
 ## How a task is done
 
+Standing rule: commit, push, and deploy every change, every time. A task is not done until it is pushed to main and visible on GitHub.
+
 1. Read the whole task file. It is self-contained.
-2. Implement it. Commit with a message like `task 002: car controller`.
+2. Implement it.
 3. Set the task file Status to DONE and fill in "What changed".
-4. Muse checks the repo and queues the next task.
+4. Commit everything with a message like `task 002: car controller`, push to main, and confirm the push is visible on GitHub.
+5. Muse checks the repo and queues the next task.
 
 ## Queue
 
