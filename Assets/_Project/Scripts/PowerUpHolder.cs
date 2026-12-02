@@ -36,10 +36,17 @@ public class PowerUpHolder : MonoBehaviour
 
     void Start()
     {
-        if (Camera.main != null)
+        // Fallback for scenes without a SplitScreenManager: use the Main Camera's FollowCamera.
+        if (followCamera == null && Camera.main != null)
         {
             followCamera = Camera.main.GetComponent<FollowCamera>();
         }
+    }
+
+    // The camera that gets the Nitro FOV kick (set by SplitScreenManager to this player's camera).
+    public void SetCamera(FollowCamera playerCamera)
+    {
+        followCamera = playerCamera;
     }
 
     // Called by NitroPickup. Returns false if a power-up is already held (only one at a time).

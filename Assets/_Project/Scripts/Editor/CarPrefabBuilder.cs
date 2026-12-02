@@ -83,30 +83,6 @@ public static class CarPrefabBuilder
         return car;
     }
 
-    // Puts a FollowCamera on the Main Camera (creating one if needed) and points it at the target.
-    public static void SetupFollowCamera(Transform target)
-    {
-        var cam = Camera.main;
-        if (cam == null)
-        {
-            var camGo = new GameObject("Main Camera");
-            camGo.tag = "MainCamera";
-            cam = camGo.AddComponent<Camera>();
-            camGo.AddComponent<AudioListener>();
-            Undo.RegisterCreatedObjectUndo(camGo, "Create Main Camera");
-        }
-
-        var follow = cam.GetComponent<FollowCamera>();
-        if (follow == null)
-        {
-            follow = Undo.AddComponent<FollowCamera>(cam.gameObject);
-        }
-        Undo.RecordObject(follow, "Set Follow Target");
-        Undo.RecordObject(cam.transform, "Move Camera");
-        follow.target = target;
-        follow.SnapToTarget();
-    }
-
     public static InputActionAsset LoadInputActions()
     {
         var asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);

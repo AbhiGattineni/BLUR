@@ -15,6 +15,7 @@ public static class SetupPrototypeScene
     public const string WaypointsName = "Waypoints";
     public const string PlayerCarName = "PlayerCar";
     public const string AICarName = "AICar";
+    public const string SplitScreenName = "SplitScreen";
 
     public const float StraightLength = 120f; // meters, each straight
     public const float CornerRadius = 45f;    // meters, centerline radius of each half circle
@@ -39,6 +40,7 @@ public static class SetupPrototypeScene
         RemoveIfExists("Ground");
         RemoveIfExists(PlayerCarName);
         RemoveIfExists(AICarName);
+        RemoveIfExists(SplitScreenName);
 
         var root = new GameObject(RootName);
         BuildGround(root.transform);
@@ -55,7 +57,6 @@ public static class SetupPrototypeScene
         var car = CarPrefabBuilder.SpawnCar(PlayerCarName, playerPos, playerRot, CarPrefabBuilder.PlayerColor, 0);
         car.AddComponent<LapTimer>();
         Undo.RegisterCreatedObjectUndo(car, "Create Player Car");
-        CarPrefabBuilder.SetupFollowCamera(car.transform);
 
         // --- AI car on the start grid (outer lane), blue ---
         GridSlot(LaneOffset, out Vector3 aiPos, out Quaternion aiRot);
@@ -63,6 +64,9 @@ public static class SetupPrototypeScene
         var ai = aiCar.AddComponent<AIOpponent>();
         ai.waypoints = waypoints;
         Undo.RegisterCreatedObjectUndo(aiCar, "Create AI Car");
+
+        // --- Split-screen: one camera per player car (just the player for now: full screen) ---
+        BuildSplitScreen(car.transform);
 
         Selection.activeGameObject = car;
         EditorSceneManager.MarkSceneDirty(root.scene);
@@ -262,6 +266,32 @@ public static class SetupPrototypeScene
 
         var nitro = pickup.AddComponent<NitroPickup>();
         nitro.visual = visual;
+    }
+
+    static SplitScreenManager BuildSplitScreen(params Transform[] targets)
+    {
+        // The scene's Main Camera becomes the backdrop that clears the screen behind the player views.
+        var mainCam = Camera.main;
+        if (mainCam == null)
+        {
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            mainCam = camGo.AddComponent<Camera>();
+            camGo.AddComponent<AudioListener>();
+            Undo.RegisterCreatedObjectUndo(camGo, "Create Main Camera");
+        }
+        var oldFollow = mainCam.GetComponent<FollowCamera>();
+        if (oldFollow != null)
+        {
+            Undo.DestroyObjectImmediate(oldFollow); // left over from the Phase 0 setup
+        }
+
+        var go = new GameObject(SplitScreenName);
+        var manager = go.AddComponent<SplitScreenManager>();
+        manager.backdropCamera = mainCam;
+        manager.targets.AddRange(targets);
+        Undo.RegisterCreatedObjectUndo(go, "Create Split Screen");
+        return manager;
     }
 
     static void RemoveIfExists(string name)
