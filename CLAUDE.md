@@ -2,6 +2,10 @@
 
 You are the developer worker on BLUR, an arcade combat racing game (Unity 6 LTS, C#). Muse is the brain: it writes the tasks, you implement them.
 
+## Standing rule
+
+Commit, push, and deploy every change, every time. A task is not done until its commit is pushed to main and visible on GitHub. Deploy means the change is live on main. There is no build pipeline yet.
+
 ## Rules
 
 1. Read `tasks/README.md` first, then work the top TODO task only. One task per run.
@@ -12,7 +16,7 @@ You are the developer worker on BLUR, an arcade combat racing game (Unity 6 LTS,
 6. No real car brands or licensed names. All cars and tracks are fictional.
 7. Keep code simple and readable. Prefer Unity built-ins over new packages. Do not add a package unless the task asks for it.
 8. After finishing, update the task file: set Status to DONE and add a short "What changed" note listing the files touched and how to verify.
-9. Commit with a message like `task 002: car controller`. One task, one commit.
+9. Commit with a message like `task 002: car controller`. One task, one commit. Then push to main immediately and confirm the push is visible on GitHub. Do not leave work unpushed.
 10. If a task cannot be completed (blocked, unclear, or the acceptance criteria conflict), stop, write the blocker in the task file under "Blocked", and do not guess.
 
 ## Verification
