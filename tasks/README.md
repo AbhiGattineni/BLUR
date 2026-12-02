@@ -9,7 +9,7 @@ Tasks run in groups of 5 to 10. One Claude run takes one whole group, in order, 
 | Group | Tasks | What it is | Status |
 |---|---|---|---|
 | 1 | 001-006 | Phase 0 prototype | In progress (002-005 done; waiting on the user for 001 and 006) |
-| 2 | 007-013 | Phase 1: split-screen + 4 controllers | TODO (starts after group 1 is verified) |
+| 2 | 007-013 | Phase 1: split-screen + 4 controllers | In progress (running early at the user's direction, before group 1 is verified; rework risk accepted) |
 
 ## How a group is done
 
