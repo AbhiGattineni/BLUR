@@ -8,16 +8,17 @@ Commit, push, and deploy every change, every time. A task is not done until its 
 
 ## Rules
 
-1. Work the task the user names. If they name no task, work the top TODO task in `tasks/README.md`. One task per run.
+1. Work the group the user names. If they name no group, work the next group of TODO tasks. One group per run. A group is 5 to 10 tasks.
 2. Read the whole task file before writing code. Each task file is self-contained.
 3. Follow the acceptance criteria exactly. Do not expand scope, do not add features, do not redesign.
 4. Do not edit `docs/GAME_DESIGN.md`. That is Muse's file, synced from the Drive design doc.
 5. Do not add secrets, keys, tokens, or credentials anywhere.
 6. No real car brands or licensed names. All cars and tracks are fictional.
 7. Keep code simple and readable. Prefer Unity built-ins over new packages. Do not add a package unless the task asks for it.
-8. After finishing, update the task file: set Status to DONE and add a short "What changed" note listing the files touched and how to verify.
-9. Commit with a message like `task 002: car controller`. One task, one commit. Then push to main immediately and confirm the push is visible on GitHub. Do not leave work unpushed.
+8. After finishing each task, update its task file: set Status to DONE and add a short "What changed" note listing the files touched and how to verify.
+9. Commit each task separately with a message like `task 003: oval track`. Push to main when the group is done and confirm the push is visible on GitHub. Do not leave work unpushed.
 10. If a task cannot be completed (blocked, unclear, or the acceptance criteria conflict), stop, write the blocker in the task file under "Blocked", and do not guess.
+11. Skip tasks owned by the user. If a task needs the user to do something (for example playtesting), stop the group there and say what you need from the user. Do not skip it silently.
 
 ## Verification
 
