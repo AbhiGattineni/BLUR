@@ -1,6 +1,6 @@
 # Task 005 — AI opponent and lap timer
 
-Status: TODO
+Status: DONE (code committed; waiting for the user to check it in the Unity Editor)
 Owner: Claude
 
 ## Goal
@@ -43,4 +43,30 @@ More AI opponents, AI difficulty levels, race-end or win rules, series scoring, 
 
 ## What changed
 
-(none yet — Claude fills this in: files touched, how it was verified)
+Files:
+
+- Added `Assets/_Project/Scripts/AIOpponent.cs`: drives the car through the same `CarController` as the player.
+  - Steers toward the next waypoint and moves on to the next one when within 10 m or once it's behind the car.
+  - Holds a steady `targetSpeed` of 22 m/s: full throttle below it, coasting above it. The player's top speed is 30 m/s.
+  - No rubber-banding and no power-ups.
+- Added `Assets/_Project/Scripts/Checkpoint.cs`: a trigger with an `index` (0 = start/finish line).
+- Added `Assets/_Project/Scripts/LapTimer.cs`, on the player car:
+  - The first crossing of the start line starts the clock. A lap counts only after checkpoints 1, 2, 3 and 4 are hit in order and then the start line again.
+  - Out-of-order hits are ignored, so driving backwards never counts.
+  - HUD in the top-right corner: LAP (current), LAST and BEST times, drawn with built-in IMGUI (`OnGUI`).
+- Changed `Assets/_Project/Scripts/CarController.cs`: added `useExternalInput` and `SetInput(throttle, steer)` so the AI can drive. Keyboard input is unchanged for the player.
+- Changed `Assets/_Project/Scripts/Editor/SetupPrototypeScene.cs`:
+  - Adds `PrototypeTrack/Checkpoints` with `Checkpoint_0` (on the start line) to `Checkpoint_4`: invisible triggers spread evenly around the loop.
+  - Adds `LapTimer` to `PlayerCar`.
+  - Builds a blue `AICar` in the outer grid slot, with `AIOpponent.waypoints` set to the track's `Waypoints`.
+  - A re-run also replaces `AICar`.
+
+How it was verified: Claude can't run the Unity Editor or compile C# here, so this hasn't been playtested. The AI's corner speed was checked against the car's steering limits: it needs about 28 deg/s in the 45 m corners and the car can turn about 66 deg/s at that speed. Cutting corners between waypoints moves it less than 1 m off the centerline on a 16 m road.
+
+How to verify:
+
+1. Open the Prototype scene, run **BLUR > Setup Prototype Scene** again, then press Ctrl+S.
+2. Press Play. The blue AI car should drive off on its own and lap steadily, about 24 s per lap, without touching the barriers.
+3. Drive a lap yourself. LAP starts counting when you cross the start line. After a full lap, LAST and BEST fill in.
+4. Turn around and cross the start line backwards. No lap should be counted.
+5. To change the AI's pace, select `AICar` and change `AIOpponent > Target Speed`.

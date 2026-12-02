@@ -38,9 +38,20 @@ public class CarController : MonoBehaviour
     [Tooltip("How far below the car's pivot the ground can be and still count as grounded.")]
     public float groundCheckDistance = 0.3f;
 
+    [Header("Control")]
+    [Tooltip("Off = keyboard drives this car. On = another script (the AI) drives it through SetInput.")]
+    public bool useExternalInput;
+
     Rigidbody rb;
     float throttleInput;
     float steerInput;
+
+    // Used by the AI: throttle -1..1 (negative = brake/reverse), steer -1..1 (negative = left).
+    public void SetInput(float throttle, float steer)
+    {
+        throttleInput = Mathf.Clamp(throttle, -1f, 1f);
+        steerInput = Mathf.Clamp(steer, -1f, 1f);
+    }
 
     // Boost (used by Nitro): raises top speed and pushes the car forward.
     bool boosting;
@@ -90,6 +101,11 @@ public class CarController : MonoBehaviour
 
     void Update()
     {
+        if (useExternalInput)
+        {
+            return;
+        }
+
 #if ENABLE_LEGACY_INPUT_MANAGER
         throttleInput = Input.GetAxis("Vertical");
         steerInput = Input.GetAxis("Horizontal");

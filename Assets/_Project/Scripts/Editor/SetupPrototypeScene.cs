@@ -13,6 +13,7 @@ public static class SetupPrototypeScene
 {
     public const string RootName = "PrototypeTrack";
     public const string WaypointsName = "Waypoints";
+    public const string AICarName = "AICar";
 
     public const float StraightLength = 120f; // meters, each straight
     public const float CornerRadius = 45f;    // meters, centerline radius of each half circle
@@ -25,6 +26,7 @@ public static class SetupPrototypeScene
     const float StartGridBack = 6f;  // how far behind the start line the cars sit
     const float LaneOffset = 3.5f;   // distance of each grid slot from the centerline
     const float NitroPickupDistance = 35f; // meters after the start line
+    const int CheckpointCount = 5;         // start line + 4 around the loop
 
     public static float PathLength => 2f * StraightLength + 2f * Mathf.PI * CornerRadius;
 
@@ -35,13 +37,15 @@ public static class SetupPrototypeScene
         RemoveIfExists(RootName);
         RemoveIfExists("Ground");
         RemoveIfExists(CreatePlayerCar.CarName);
+        RemoveIfExists(AICarName);
 
         var root = new GameObject(RootName);
         BuildGround(root.transform);
         BuildRoad(root.transform);
         BuildBarriers(root.transform);
         BuildStartLine(root.transform);
-        BuildWaypoints(root.transform);
+        Transform waypoints = BuildWaypoints(root.transform);
+        BuildCheckpoints(root.transform);
         BuildNitroPickup(root.transform);
         Undo.RegisterCreatedObjectUndo(root, "Setup Prototype Track");
 
@@ -49,8 +53,16 @@ public static class SetupPrototypeScene
         GridSlot(-LaneOffset, out Vector3 playerPos, out Quaternion playerRot);
         var car = CreatePlayerCar.BuildCar(CreatePlayerCar.CarName, playerPos, playerRot, "CarBody", CreatePlayerCar.PlayerColor);
         car.AddComponent<PowerUpHolder>();
+        car.AddComponent<LapTimer>();
         Undo.RegisterCreatedObjectUndo(car, "Create Player Car");
         CreatePlayerCar.SetupFollowCamera(car.transform);
+
+        // --- AI car on the start grid (outer lane), blue ---
+        GridSlot(LaneOffset, out Vector3 aiPos, out Quaternion aiRot);
+        var aiCar = CreatePlayerCar.BuildCar(AICarName, aiPos, aiRot, "CarBodyAI", new Color(0.15f, 0.4f, 1f));
+        var ai = aiCar.AddComponent<AIOpponent>();
+        ai.waypoints = waypoints;
+        Undo.RegisterCreatedObjectUndo(aiCar, "Create AI Car");
 
         Selection.activeGameObject = car;
         EditorSceneManager.MarkSceneDirty(root.scene);
@@ -193,7 +205,7 @@ public static class SetupPrototypeScene
     }
 
     // Empty GameObjects on the centerline, children of "Waypoints", in driving order. WP_00 is on the start line.
-    static void BuildWaypoints(Transform parent)
+    static Transform BuildWaypoints(Transform parent)
     {
         var waypoints = new GameObject(WaypointsName);
         waypoints.transform.SetParent(parent, false);
@@ -205,6 +217,28 @@ public static class SetupPrototypeScene
             wp.transform.SetParent(waypoints.transform, false);
             wp.transform.position = p;
             wp.transform.rotation = Quaternion.LookRotation(f, Vector3.up);
+        }
+        return waypoints.transform;
+    }
+
+    // Invisible triggers across the road, evenly spaced. Checkpoint_0 is on the start/finish line.
+    static void BuildCheckpoints(Transform parent)
+    {
+        var checkpoints = new GameObject("Checkpoints");
+        checkpoints.transform.SetParent(parent, false);
+        float step = PathLength / CheckpointCount;
+        for (int i = 0; i < CheckpointCount; i++)
+        {
+            PointAt(i * step, out Vector3 p, out Vector3 f);
+            var cp = new GameObject("Checkpoint_" + i);
+            cp.transform.SetParent(checkpoints.transform, false);
+            cp.transform.position = p;
+            cp.transform.rotation = Quaternion.LookRotation(f, Vector3.up);
+            var box = cp.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = new Vector3(0f, 2f, 0f);
+            box.size = new Vector3(RoadWidth, 4f, 2f);
+            cp.AddComponent<Checkpoint>().index = i;
         }
     }
 
