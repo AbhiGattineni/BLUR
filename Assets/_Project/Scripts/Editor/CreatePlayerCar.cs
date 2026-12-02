@@ -6,11 +6,14 @@ using UnityEngine.Rendering;
 // Editor menu: BLUR > Create Player Car (Task 002)
 // Builds the placeholder car from primitives, a flat ground plane, and the follow camera
 // in the currently open scene. Safe to run more than once: it replaces the old PlayerCar.
+// The car builder and camera setup are also used by BLUR > Setup Prototype Scene.
 public static class CreatePlayerCar
 {
-    const string CarName = "PlayerCar";
+    public const string CarName = "PlayerCar";
     const string GroundName = "Ground";
     const string MaterialsFolder = "Assets/_Project/Materials";
+
+    public static readonly Color PlayerColor = new Color(1f, 0.45f, 0f); // bright orange
 
     [MenuItem("BLUR/Create Player Car (Task 002)")]
     public static void Create()
@@ -33,9 +36,22 @@ public static class CreatePlayerCar
             Undo.DestroyObjectImmediate(oldCar);
         }
 
+        var car = BuildCar(CarName, new Vector3(0f, 0.05f, 0f), Quaternion.identity, "CarBody", PlayerColor);
+        Undo.RegisterCreatedObjectUndo(car, "Create Player Car");
+
+        SetupFollowCamera(car.transform);
+
+        Selection.activeGameObject = car;
+        EditorSceneManager.MarkSceneDirty(car.scene);
+        Debug.Log("BLUR: PlayerCar, Ground and FollowCamera set up. Save the scene (Ctrl+S), then press Play.");
+    }
+
+    // Builds a primitive car with a Rigidbody, one BoxCollider and a CarController.
+    public static GameObject BuildCar(string name, Vector3 position, Quaternion rotation, string bodyMaterialName, Color bodyColor)
+    {
         // --- Car root: physics lives here ---
-        var car = new GameObject(CarName);
-        car.transform.position = new Vector3(0f, 0.05f, 0f);
+        var car = new GameObject(name);
+        car.transform.SetPositionAndRotation(position, rotation);
         car.AddComponent<Rigidbody>();
         var box = car.AddComponent<BoxCollider>();
         box.center = new Vector3(0f, 0.6f, 0f);
@@ -43,7 +59,7 @@ public static class CreatePlayerCar
         car.AddComponent<CarController>();
 
         // --- Visuals (no colliders on children) ---
-        var bodyMat = GetOrCreateMaterial("CarBody", new Color(1f, 0.45f, 0f)); // bright orange
+        var bodyMat = GetOrCreateMaterial(bodyMaterialName, bodyColor);
         var cabinMat = GetOrCreateMaterial("CarCabin", new Color(0.1f, 0.15f, 0.25f));
         var wheelMat = GetOrCreateMaterial("CarWheel", new Color(0.08f, 0.08f, 0.08f));
 
@@ -58,9 +74,12 @@ public static class CreatePlayerCar
         AddPart(car, "Wheel_RL", PrimitiveType.Cylinder, new Vector3(-1.05f, 0.35f, -1.3f), wheelRot, wheelScale, wheelMat);
         AddPart(car, "Wheel_RR", PrimitiveType.Cylinder, new Vector3(1.05f, 0.35f, -1.3f), wheelRot, wheelScale, wheelMat);
 
-        Undo.RegisterCreatedObjectUndo(car, "Create Player Car");
+        return car;
+    }
 
-        // --- Follow camera on the Main Camera ---
+    // Puts a FollowCamera on the Main Camera (creating one if needed) and points it at the target.
+    public static void SetupFollowCamera(Transform target)
+    {
         var cam = Camera.main;
         if (cam == null)
         {
@@ -78,15 +97,11 @@ public static class CreatePlayerCar
         }
         Undo.RecordObject(follow, "Set Follow Target");
         Undo.RecordObject(cam.transform, "Move Camera");
-        follow.target = car.transform;
+        follow.target = target;
         follow.SnapToTarget();
-
-        Selection.activeGameObject = car;
-        EditorSceneManager.MarkSceneDirty(car.scene);
-        Debug.Log("BLUR: PlayerCar, Ground and FollowCamera set up. Save the scene (Ctrl+S), then press Play.");
     }
 
-    static void AddPart(GameObject parent, string name, PrimitiveType type, Vector3 localPos, Vector3 localEuler, Vector3 localScale, Material mat)
+    public static GameObject AddPart(GameObject parent, string name, PrimitiveType type, Vector3 localPos, Vector3 localEuler, Vector3 localScale, Material mat)
     {
         var part = GameObject.CreatePrimitive(type);
         part.name = name;
@@ -96,9 +111,10 @@ public static class CreatePlayerCar
         part.transform.localEulerAngles = localEuler;
         part.transform.localScale = localScale;
         part.GetComponent<Renderer>().sharedMaterial = mat;
+        return part;
     }
 
-    static Material GetOrCreateMaterial(string name, Color color)
+    public static Material GetOrCreateMaterial(string name, Color color)
     {
         string path = MaterialsFolder + "/" + name + ".mat";
         var mat = AssetDatabase.LoadAssetAtPath<Material>(path);

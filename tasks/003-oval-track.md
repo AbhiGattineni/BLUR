@@ -1,6 +1,6 @@
 # Task 003 — Oval track (built by an Editor setup script)
 
-Status: TODO
+Status: DONE (code committed; waiting for the user to check it in the Unity Editor)
 Owner: Claude
 
 ## Goal
@@ -47,4 +47,26 @@ Nitro (task 004), AI opponent and lap timer (task 005), decoration, trees, build
 
 ## What changed
 
-(none yet — Claude fills this in: files touched, the exact menu item name, how it was verified)
+Menu item: **BLUR > Setup Prototype Scene**
+
+Files:
+
+- Added `Assets/_Project/Scripts/Editor/SetupPrototypeScene.cs`. It builds everything under one root object, `PrototypeTrack`:
+  - `Ground`: a 300x300 m grass plane.
+  - `Road`: a visual-only dark strip with no collider. The car drives on the ground collider, so joins between road pieces can't cause bumps.
+  - `Barriers/Outer` and `Barriers/Inner`: red and white walls, 1.2 m high, with colliders.
+  - `StartFinishLine`: a white line across the road.
+  - `Waypoints`: `WP_00` to `WP_31` on the centerline, in driving order. `WP_00` is on the start line.
+- The oval: two 120 m straights joined by two half circles with a 45 m centerline radius. The road is 16 m wide; a car is about 2.3 m wide. Cars drive counter-clockwise seen from above.
+- The script puts the `PlayerCar` on the inner-lane grid slot 6 m behind the start line, facing along the track, and points the follow camera at it.
+- Safe to run again: it first deletes `PrototypeTrack`, `PlayerCar`, and any `Ground` from the task 002 menu. Edit > Undo also works.
+- Changed `Assets/_Project/Scripts/Editor/CreatePlayerCar.cs`: split the car builder, camera setup and material helper into reusable public methods so the track (and the AI car later) can use them. The task 002 menu still works.
+- New materials are created in `Assets/_Project/Materials/` the first time it runs.
+
+How it was verified: Claude can't run the Unity Editor or compile C# here, so this hasn't been playtested. The oval's maths (positions, driving direction, which side is outward) was checked by hand at each joint.
+
+How to verify:
+
+1. Open the Prototype scene.
+2. Run **BLUR > Setup Prototype Scene**, then press Ctrl+S.
+3. Press Play and drive a full lap. Check the barriers hold, nothing snags at the joins between wall pieces, and the road feels wide enough.
