@@ -8,7 +8,7 @@ Commit, push, and deploy every change, every time. A task is not done until its 
 
 ## Rules
 
-1. Read `tasks/README.md` first, then work the top TODO task only. One task per run.
+1. Work the task the user names. If they name no task, work the top TODO task in `tasks/README.md`. One task per run.
 2. Read the whole task file before writing code. Each task file is self-contained.
 3. Follow the acceptance criteria exactly. Do not expand scope, do not add features, do not redesign.
 4. Do not edit `docs/GAME_DESIGN.md`. That is Muse's file, synced from the Drive design doc.
