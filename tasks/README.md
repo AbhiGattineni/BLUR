@@ -17,7 +17,7 @@ Standing rule: commit, push, and deploy every change, every time. A task is not 
 | # | Task | Owner | Status |
 |---|------|-------|--------|
 | 001 | Create the Unity project | User (needs Unity Hub on PC) | TODO |
-| 002 | Car controller (drive and steer) | Claude | TODO |
+| 002 | Car controller (drive and steer) | Claude | DONE (code committed; waiting for the user to check it in the Unity Editor) |
 | 003 | Oval track (built by an Editor setup script) | Claude | TODO |
 | 004 | Nitro power-up | Claude | TODO |
 | 005 | AI opponent and lap timer | Claude | TODO |
