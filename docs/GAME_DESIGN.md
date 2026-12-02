@@ -101,7 +101,7 @@ See the sync note at the top: Section 7 corrects Phase 3 to 3-6 months and Phase
 
 2026-11-30: Initialized project in Google Tasks and established this document as the main Source of Truth for the Blur-style multiplayer racing game. Confirmed solo developer plus AI-assisted pipeline targeting 6 to 9 months part-time for local play (12 to 18 months with online) and a $700 to $2,300 budget.
 
-2026-12-02: Engine locked to Unity. Workflow agreed: instructions live in .md task files in the GitHub repo (AbhiGattineni/BLUR); the user manually triggers Claude (on phone) to complete them; no automated GitHub Action and no Claude tokens in the repo; Muse is the brain, tracking status and keeping the task queue and this doc in sync. Repo seed prepared with CLAUDE.md, docs/GAME_DESIGN.md, and Phase 0 tasks 001-006.
+2026-12-02: Engine locked to Unity. Workflow agreed: instructions live in .md task files in the GitHub repo (AbhiGattineni/BLUR); the user manually triggers Claude (on phone) to complete them; no automated GitHub Action and no Claude tokens in the repo; Muse is the brain, tracking status and keeping the task queue and this doc in sync. Repo seeded Dec 2, commit 28ea8a40 (CLAUDE.md, docs/GAME_DESIGN.md, Phase 0 tasks 001-006). Workflow rule added the same day: commit, push, and deploy every change, every time; a task is not done until its commit is pushed to main and visible on GitHub.
 
 ## 7. Corrections & Additions - Nov 30, 2026
 
