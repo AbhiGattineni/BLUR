@@ -1,6 +1,6 @@
 # Task 008 — Arcade vehicle template
 
-Status: TODO
+Status: DONE (code committed; waiting for the user to check it in the Unity Editor)
 Owner: Claude
 
 ## Goal
@@ -44,4 +44,25 @@ Split-screen cameras (task 009), spawning and grid placement (task 010), new tra
 
 ## What changed
 
-(none yet — Claude fills this in: files touched, how it was verified)
+Files:
+
+- Renamed `Assets/_Project/Scripts/Editor/CreatePlayerCar.cs` to `CarPrefabBuilder.cs` and rewrote it:
+  - New menu **BLUR > Rebuild Car Prefab** builds the car from primitives once and saves it as `Assets/_Project/Prefabs/Car.prefab`. The prefab has: body, cabin, 4 wheels, Rigidbody, BoxCollider, `CarController`, `CarInput` (actions assigned), `PowerUpHolder` and `CarSetup`.
+  - `SpawnCar(name, position, rotation, color, slot)` puts a prefab copy into the scene.
+  - The old **BLUR > Create Player Car (Task 002)** menu and the build-each-time code are gone.
+- Added `Assets/_Project/Scripts/CarSetup.cs`, on the prefab:
+  - `color` tints the body using a MaterialPropertyBlock, so all cars share one material and still look different.
+  - `playerSlot` (0 = any device, 1 = keyboard, 2-4 = gamepads) is passed to `CarInput`.
+  - `CameraTarget` is what a follow camera should track; it falls back to the car itself.
+- Changed `Assets/_Project/Scripts/PowerUpHolder.cs`: the Nitro flash now goes through `CarSetup.SetBodyColor`, so it no longer makes its own material copy. Only cars with player input switched on can pick up Nitro, so AI cars no longer take the pickup away from players.
+- Changed `Assets/_Project/Scripts/Editor/SetupPrototypeScene.cs`: spawns `PlayerCar` (orange, slot 0) and `AICar` (blue) from the prefab. If the prefab doesn't exist yet, it's built on first use.
+- Driving feel: `CarController` values are untouched. Every car uses the same component with the same defaults.
+
+How it was verified: Claude can't run the Unity Editor or compile C# here, so this hasn't been playtested. The code was reviewed by hand.
+
+How to verify:
+
+1. Run **BLUR > Setup Prototype Scene** (it builds the prefab if it's missing), then save.
+2. Drag `Assets/_Project/Prefabs/Car.prefab` into the scene next to the start line. In its `CarSetup`, pick a new **Color** and set **Player Slot** to 2 (first gamepad).
+3. Press Play. The keyboard drives the orange `PlayerCar` with the same feel as Phase 0. The new car stays put unless a gamepad is connected, and then only the gamepad drives it.
+4. After testing, delete the extra car.

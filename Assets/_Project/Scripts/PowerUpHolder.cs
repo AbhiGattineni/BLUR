@@ -17,16 +17,13 @@ public class PowerUpHolder : MonoBehaviour
     public float nitroFovKick = 15f;
     [Tooltip("Color the car body flashes while boosting.")]
     public Color nitroFlashColor = new Color(0.2f, 0.9f, 1f);
-    [Tooltip("Renderer that flashes while boosting. Found automatically from a child named 'Body' if empty.")]
-    public Renderer bodyRenderer;
 
     public bool HasNitro { get; private set; }
 
     CarController car;
     CarInput input;
+    CarSetup carSetup;
     FollowCamera followCamera;
-    Material bodyMaterial;
-    Color bodyBaseColor;
     float boostTimeLeft;
     GUIStyle hudStyle;
 
@@ -34,20 +31,7 @@ public class PowerUpHolder : MonoBehaviour
     {
         car = GetComponent<CarController>();
         input = GetComponent<CarInput>();
-
-        if (bodyRenderer == null)
-        {
-            var body = transform.Find("Body");
-            if (body != null)
-            {
-                bodyRenderer = body.GetComponent<Renderer>();
-            }
-        }
-        if (bodyRenderer != null)
-        {
-            bodyMaterial = bodyRenderer.material; // per-car copy, so the flash does not change the material asset
-            bodyBaseColor = bodyMaterial.color;
-        }
+        carSetup = GetComponent<CarSetup>();
     }
 
     void Start()
@@ -61,7 +45,8 @@ public class PowerUpHolder : MonoBehaviour
     // Called by NitroPickup. Returns false if a power-up is already held (only one at a time).
     public bool TryGiveNitro()
     {
-        if (HasNitro)
+        // Only cars a player is driving can hold power-ups (the AI does not use them).
+        if (HasNitro || input == null || !input.enabled)
         {
             return false;
         }
@@ -79,10 +64,10 @@ public class PowerUpHolder : MonoBehaviour
         if (boostTimeLeft > 0f)
         {
             boostTimeLeft -= Time.deltaTime;
-            if (bodyMaterial != null)
+            if (carSetup != null)
             {
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 20f);
-                SetBodyColor(Color.Lerp(bodyBaseColor, nitroFlashColor, pulse));
+                carSetup.SetBodyColor(Color.Lerp(carSetup.color, nitroFlashColor, pulse));
             }
             if (boostTimeLeft <= 0f)
             {
@@ -110,18 +95,9 @@ public class PowerUpHolder : MonoBehaviour
         {
             followCamera.SetFovKick(0f);
         }
-        if (bodyMaterial != null)
+        if (carSetup != null)
         {
-            SetBodyColor(bodyBaseColor);
-        }
-    }
-
-    void SetBodyColor(Color c)
-    {
-        bodyMaterial.color = c;
-        if (bodyMaterial.HasProperty("_BaseColor"))
-        {
-            bodyMaterial.SetColor("_BaseColor", c);
+            carSetup.ApplyColor();
         }
     }
 
@@ -139,13 +115,5 @@ public class PowerUpHolder : MonoBehaviour
         }
         hudStyle.fontSize = Mathf.Max(16, Mathf.RoundToInt(Screen.height * 0.04f));
         GUI.Label(new Rect(20f, 20f, Screen.width * 0.5f, hudStyle.fontSize * 1.5f), "NITRO READY", hudStyle);
-    }
-
-    void OnDestroy()
-    {
-        if (bodyMaterial != null)
-        {
-            Destroy(bodyMaterial);
-        }
     }
 }

@@ -1,7 +1,6 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 // Editor menu: BLUR > Setup Prototype Scene
 // Builds the Phase 0 oval track from primitives in the open scene and puts the player car
@@ -14,6 +13,7 @@ public static class SetupPrototypeScene
 {
     public const string RootName = "PrototypeTrack";
     public const string WaypointsName = "Waypoints";
+    public const string PlayerCarName = "PlayerCar";
     public const string AICarName = "AICar";
 
     public const float StraightLength = 120f; // meters, each straight
@@ -34,10 +34,10 @@ public static class SetupPrototypeScene
     [MenuItem("BLUR/Setup Prototype Scene")]
     public static void Setup()
     {
-        // --- Remove what an earlier run (or the task 002 menu) built ---
+        // --- Remove what an earlier run (or the old task 002 menu) built ---
         RemoveIfExists(RootName);
         RemoveIfExists("Ground");
-        RemoveIfExists(CreatePlayerCar.CarName);
+        RemoveIfExists(PlayerCarName);
         RemoveIfExists(AICarName);
 
         var root = new GameObject(RootName);
@@ -52,17 +52,14 @@ public static class SetupPrototypeScene
 
         // --- Player car on the start grid (inner lane) ---
         GridSlot(-LaneOffset, out Vector3 playerPos, out Quaternion playerRot);
-        var car = CreatePlayerCar.BuildCar(CreatePlayerCar.CarName, playerPos, playerRot, "CarBody", CreatePlayerCar.PlayerColor);
-        var carInput = car.AddComponent<CarInput>();
-        carInput.actions = LoadInputActions();
-        car.AddComponent<PowerUpHolder>();
+        var car = CarPrefabBuilder.SpawnCar(PlayerCarName, playerPos, playerRot, CarPrefabBuilder.PlayerColor, 0);
         car.AddComponent<LapTimer>();
         Undo.RegisterCreatedObjectUndo(car, "Create Player Car");
-        CreatePlayerCar.SetupFollowCamera(car.transform);
+        CarPrefabBuilder.SetupFollowCamera(car.transform);
 
         // --- AI car on the start grid (outer lane), blue ---
         GridSlot(LaneOffset, out Vector3 aiPos, out Quaternion aiRot);
-        var aiCar = CreatePlayerCar.BuildCar(AICarName, aiPos, aiRot, "CarBodyAI", new Color(0.15f, 0.4f, 1f));
+        var aiCar = CarPrefabBuilder.SpawnCar(AICarName, aiPos, aiRot, new Color(0.15f, 0.4f, 1f), 0);
         var ai = aiCar.AddComponent<AIOpponent>();
         ai.waypoints = waypoints;
         Undo.RegisterCreatedObjectUndo(aiCar, "Create AI Car");
@@ -144,14 +141,14 @@ public static class SetupPrototypeScene
         ground.name = "Ground";
         ground.transform.SetParent(parent, false);
         ground.transform.localScale = new Vector3(30f, 1f, 30f); // 300 x 300 meters
-        ground.GetComponent<Renderer>().sharedMaterial = CreatePlayerCar.GetOrCreateMaterial("Grass", new Color(0.3f, 0.45f, 0.28f));
+        ground.GetComponent<Renderer>().sharedMaterial = CarPrefabBuilder.GetOrCreateMaterial("Grass", new Color(0.3f, 0.45f, 0.28f));
     }
 
     static void BuildRoad(Transform parent)
     {
         var road = new GameObject("Road");
         road.transform.SetParent(parent, false);
-        var mat = CreatePlayerCar.GetOrCreateMaterial("Road", new Color(0.18f, 0.18f, 0.2f));
+        var mat = CarPrefabBuilder.GetOrCreateMaterial("Road", new Color(0.18f, 0.18f, 0.2f));
         // Visual only: the car drives on the ground collider, so segment joins cause no bumps.
         BuildStrip(road.transform, "RoadSegment", 0f, RoadWidth, 0.02f, 0.01f, 0.5f, mat, null, false);
     }
@@ -160,8 +157,8 @@ public static class SetupPrototypeScene
     {
         var barriers = new GameObject("Barriers");
         barriers.transform.SetParent(parent, false);
-        var red = CreatePlayerCar.GetOrCreateMaterial("BarrierRed", new Color(0.8f, 0.1f, 0.1f));
-        var white = CreatePlayerCar.GetOrCreateMaterial("BarrierWhite", new Color(0.9f, 0.9f, 0.9f));
+        var red = CarPrefabBuilder.GetOrCreateMaterial("BarrierRed", new Color(0.8f, 0.1f, 0.1f));
+        var white = CarPrefabBuilder.GetOrCreateMaterial("BarrierWhite", new Color(0.9f, 0.9f, 0.9f));
         float offset = RoadWidth * 0.5f + BarrierThickness * 0.5f;
         BuildStrip(barriers.transform, "Outer", offset, BarrierThickness, BarrierHeight, BarrierHeight * 0.5f, BarrierThickness, red, white, true);
         BuildStrip(barriers.transform, "Inner", -offset, BarrierThickness, BarrierHeight, BarrierHeight * 0.5f, BarrierThickness, red, white, true);
@@ -204,7 +201,7 @@ public static class SetupPrototypeScene
         line.transform.position = p + Vector3.up * 0.025f;
         line.transform.rotation = Quaternion.LookRotation(f, Vector3.up);
         line.transform.localScale = new Vector3(RoadWidth, 0.02f, 1.5f);
-        line.GetComponent<Renderer>().sharedMaterial = CreatePlayerCar.GetOrCreateMaterial("StartLine", Color.white);
+        line.GetComponent<Renderer>().sharedMaterial = CarPrefabBuilder.GetOrCreateMaterial("StartLine", Color.white);
     }
 
     // Empty GameObjects on the centerline, children of "Waypoints", in driving order. WP_00 is on the start line.
@@ -259,24 +256,12 @@ public static class SetupPrototypeScene
         trigger.center = new Vector3(0f, 1.5f, 0f);
         trigger.size = new Vector3(10f, 3f, 3f); // wide enough to catch a car in either lane
 
-        var visual = CreatePlayerCar.AddPart(pickup, "Visual", PrimitiveType.Cube, new Vector3(0f, 1.3f, 0f),
+        var visual = CarPrefabBuilder.AddPart(pickup, "Visual", PrimitiveType.Cube, new Vector3(0f, 1.3f, 0f),
             new Vector3(45f, 0f, 45f), new Vector3(1.2f, 1.2f, 1.2f),
-            CreatePlayerCar.GetOrCreateMaterial("Nitro", new Color(0.2f, 0.9f, 1f)));
+            CarPrefabBuilder.GetOrCreateMaterial("Nitro", new Color(0.2f, 0.9f, 1f)));
 
         var nitro = pickup.AddComponent<NitroPickup>();
         nitro.visual = visual;
-    }
-
-    public const string InputActionsPath = "Assets/_Project/Input/PlayerInputActions.inputactions";
-
-    public static InputActionAsset LoadInputActions()
-    {
-        var asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
-        if (asset == null)
-        {
-            Debug.LogError("BLUR: input actions not found at " + InputActionsPath + ". Is the Input System package installed?");
-        }
-        return asset;
     }
 
     static void RemoveIfExists(string name)
