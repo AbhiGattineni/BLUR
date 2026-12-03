@@ -77,6 +77,11 @@ public class SplitScreenManager : MonoBehaviour
             {
                 holder.SetCamera(follow); // Nitro FOV kick goes to this player's camera only
             }
+
+            // This player's HUD, drawn inside this camera's quadrant only.
+            var hud = go.AddComponent<PlayerHUD>();
+            hud.lapTimer = car.GetComponent<LapTimer>();
+            hud.powerUps = holder;
         }
     }
 

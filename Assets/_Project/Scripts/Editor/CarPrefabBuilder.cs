@@ -44,6 +44,7 @@ public static class CarPrefabBuilder
         var input = car.AddComponent<CarInput>();
         input.actions = LoadInputActions();
         car.AddComponent<PowerUpHolder>();
+        car.AddComponent<LapTimer>();
 
         // Body material is shared; CarSetup tints each car with a MaterialPropertyBlock.
         var bodyMat = GetOrCreateMaterial("CarBody", PlayerColor);

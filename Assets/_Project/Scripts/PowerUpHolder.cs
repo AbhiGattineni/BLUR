@@ -25,7 +25,6 @@ public class PowerUpHolder : MonoBehaviour
     CarSetup carSetup;
     FollowCamera followCamera;
     float boostTimeLeft;
-    GUIStyle hudStyle;
 
     void Awake()
     {
@@ -106,21 +105,5 @@ public class PowerUpHolder : MonoBehaviour
         {
             carSetup.ApplyColor();
         }
-    }
-
-    // Minimal HUD: one line, top left.
-    void OnGUI()
-    {
-        if (!HasNitro)
-        {
-            return;
-        }
-        if (hudStyle == null)
-        {
-            hudStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
-            hudStyle.normal.textColor = nitroFlashColor;
-        }
-        hudStyle.fontSize = Mathf.Max(16, Mathf.RoundToInt(Screen.height * 0.04f));
-        GUI.Label(new Rect(20f, 20f, Screen.width * 0.5f, hudStyle.fontSize * 1.5f), "NITRO READY", hudStyle);
     }
 }

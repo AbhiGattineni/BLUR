@@ -1,6 +1,6 @@
 # Task 011 — Per-player HUD
 
-Status: TODO
+Status: DONE (code committed; waiting for the user to check it in the Unity Editor)
 Owner: Claude
 
 ## Goal
@@ -41,4 +41,21 @@ Menus, race-end screens, standings, new power-ups, performance (task 012), onlin
 
 ## What changed
 
-(none yet — Claude fills this in: files touched, how it was verified)
+Files:
+
+- Added `Assets/_Project/Scripts/PlayerHUD.cs`: one per player camera. It draws inside that camera's viewport, which is its quadrant:
+  - "NITRO READY" at the top left, from that car's `PowerUpHolder`.
+  - LAP, LAST and BEST at the top right, from that car's `LapTimer`, updating every frame.
+  - It uses built-in IMGUI with the same layout, sizes and colors as Phase 0, measured against the quadrant instead of the whole screen. With one full-screen player it looks the same as Phase 0.
+- Changed `Assets/_Project/Scripts/SplitScreenManager.cs`: adds a `PlayerHUD` to each player camera, bound to that camera's car only.
+- Changed `Assets/_Project/Scripts/LapTimer.cs`: removed its whole-screen HUD. Added `IsLapRunning` and made `Format` public for the HUD. The lap logic is unchanged.
+- Changed `Assets/_Project/Scripts/PowerUpHolder.cs`: removed its whole-screen HUD. The HUD reads `HasNitro` instead.
+- Changed `Assets/_Project/Scripts/Editor/CarPrefabBuilder.cs`: `LapTimer` is now on the Car prefab, so every car times its own laps.
+
+How it was verified: Claude can't run the Unity Editor or compile C# here, so this hasn't been playtested. A search confirms `PlayerHUD` is the only HUD drawing code left, so no HUD draws across the whole screen.
+
+How to verify:
+
+1. If `Assets/_Project/Prefabs/Car.prefab` was made before this task, run **BLUR > Rebuild Car Prefab** so it gets `LapTimer`. Then run **BLUR > Setup Prototype Scene** and save.
+2. Press Play with only the keyboard. You get one full-screen HUD, the same as Phase 0.
+3. Tick **Show AI Car Views** on `SpawnManager` (or connect gamepads) and press Play. Each of the 4 quadrants shows its own lap times; the AI cars' times fill in as they lap. Grab the Nitro: only your quadrant says NITRO READY.
