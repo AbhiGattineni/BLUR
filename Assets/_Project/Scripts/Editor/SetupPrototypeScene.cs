@@ -3,8 +3,9 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Editor menu: BLUR > Setup Prototype Scene
-// Builds the Phase 0 oval track from primitives in the open scene and puts the player car
-// on the start line. Safe to run more than once: it deletes what it built last time first.
+// Builds the oval track from primitives in the open scene, plus the start grid, the split-screen
+// manager and the spawn manager (which puts 4 cars on the grid at Play).
+// Safe to run more than once: it deletes what it built last time first.
 //
 // Layout: a "stadium" oval. Two straights along Z joined by two half circles.
 // Driving direction is counter-clockwise seen from above (left turns).
@@ -13,9 +14,11 @@ public static class SetupPrototypeScene
 {
     public const string RootName = "PrototypeTrack";
     public const string WaypointsName = "Waypoints";
-    public const string PlayerCarName = "PlayerCar";
-    public const string AICarName = "AICar";
+    // Cars placed by older versions of this script (now SpawnManager spawns them at Play); removed on re-run.
+    const string PlayerCarName = "PlayerCar";
+    const string AICarName = "AICar";
     public const string SplitScreenName = "SplitScreen";
+    public const string SpawnManagerName = "SpawnManager";
 
     public const float StraightLength = 120f; // meters, each straight
     public const float CornerRadius = 45f;    // meters, centerline radius of each half circle
@@ -25,7 +28,8 @@ public static class SetupPrototypeScene
     const int WaypointCount = 32;
     const float BarrierHeight = 1.2f;
     const float BarrierThickness = 1f;
-    const float StartGridBack = 6f;  // how far behind the start line the cars sit
+    const float StartGridBack = 6f;  // how far behind the start line the front row sits
+    const float GridRowGap = 8f;     // distance between grid rows
     const float LaneOffset = 3.5f;   // distance of each grid slot from the centerline
     const float NitroPickupDistance = 35f; // meters after the start line
     const int CheckpointCount = 5;         // start line + 4 around the loop
@@ -41,6 +45,7 @@ public static class SetupPrototypeScene
         RemoveIfExists(PlayerCarName);
         RemoveIfExists(AICarName);
         RemoveIfExists(SplitScreenName);
+        RemoveIfExists(SpawnManagerName);
 
         var root = new GameObject(RootName);
         BuildGround(root.transform);
@@ -50,25 +55,23 @@ public static class SetupPrototypeScene
         Transform waypoints = BuildWaypoints(root.transform);
         BuildCheckpoints(root.transform);
         BuildNitroPickup(root.transform);
+        Transform[] grid = BuildStartGrid(root.transform);
         Undo.RegisterCreatedObjectUndo(root, "Setup Prototype Track");
 
-        // --- Player car on the start grid (inner lane) ---
-        GridSlot(-LaneOffset, out Vector3 playerPos, out Quaternion playerRot);
-        var car = CarPrefabBuilder.SpawnCar(PlayerCarName, playerPos, playerRot, CarPrefabBuilder.PlayerColor, 0);
-        car.AddComponent<LapTimer>();
-        Undo.RegisterCreatedObjectUndo(car, "Create Player Car");
+        // --- Split-screen (cameras are made at Play by SpawnManager, one per human player) ---
+        var splitScreen = BuildSplitScreen();
 
-        // --- AI car on the start grid (outer lane), blue ---
-        GridSlot(LaneOffset, out Vector3 aiPos, out Quaternion aiRot);
-        var aiCar = CarPrefabBuilder.SpawnCar(AICarName, aiPos, aiRot, new Color(0.15f, 0.4f, 1f), 0);
-        var ai = aiCar.AddComponent<AIOpponent>();
-        ai.waypoints = waypoints;
-        Undo.RegisterCreatedObjectUndo(aiCar, "Create AI Car");
+        // --- Spawn manager: puts 4 cars from the prefab on the grid when Play starts ---
+        var spawnGo = new GameObject(SpawnManagerName);
+        var spawn = spawnGo.AddComponent<SpawnManager>();
+        spawn.carPrefab = CarPrefabBuilder.GetOrCreatePrefab();
+        spawn.gridSlots = grid;
+        spawn.laneOffsets = new[] { -LaneOffset, LaneOffset, -LaneOffset, LaneOffset };
+        spawn.waypoints = waypoints;
+        spawn.splitScreen = splitScreen;
+        Undo.RegisterCreatedObjectUndo(spawnGo, "Create Spawn Manager");
 
-        // --- Split-screen: one camera per player car (just the player for now: full screen) ---
-        BuildSplitScreen(car.transform);
-
-        Selection.activeGameObject = car;
+        Selection.activeGameObject = spawnGo;
         EditorSceneManager.MarkSceneDirty(root.scene);
         Debug.Log("BLUR: Prototype track built. Save the scene (Ctrl+S), then press Play.");
     }
@@ -132,9 +135,9 @@ public static class SetupPrototypeScene
     }
 
     // A start grid slot behind the start line. lateral < 0 = inner lane, > 0 = outer lane.
-    public static void GridSlot(float lateral, out Vector3 position, out Quaternion rotation)
+    public static void GridSlot(float back, float lateral, out Vector3 position, out Quaternion rotation)
     {
-        PointAt(-StartGridBack, out Vector3 p, out Vector3 f);
+        PointAt(-back, out Vector3 p, out Vector3 f);
         position = p + RightOf(f) * lateral + Vector3.up * 0.05f;
         rotation = Quaternion.LookRotation(f, Vector3.up);
     }
@@ -268,7 +271,26 @@ public static class SetupPrototypeScene
         nitro.visual = visual;
     }
 
-    static SplitScreenManager BuildSplitScreen(params Transform[] targets)
+    // 4 grid slots in two rows: P1 front inner, P2 front outer, P3 back inner, P4 back outer.
+    static Transform[] BuildStartGrid(Transform parent)
+    {
+        var gridRoot = new GameObject("StartGrid");
+        gridRoot.transform.SetParent(parent, false);
+        var slots = new Transform[SpawnManager.CarCount];
+        for (int i = 0; i < slots.Length; i++)
+        {
+            float back = StartGridBack + (i / 2) * GridRowGap;
+            float lateral = (i % 2 == 0) ? -LaneOffset : LaneOffset;
+            GridSlot(back, lateral, out Vector3 pos, out Quaternion rot);
+            var slot = new GameObject("Slot_P" + (i + 1));
+            slot.transform.SetParent(gridRoot.transform, false);
+            slot.transform.SetPositionAndRotation(pos, rot);
+            slots[i] = slot.transform;
+        }
+        return slots;
+    }
+
+    static SplitScreenManager BuildSplitScreen()
     {
         // The scene's Main Camera becomes the backdrop that clears the screen behind the player views.
         var mainCam = Camera.main;
@@ -289,7 +311,6 @@ public static class SetupPrototypeScene
         var go = new GameObject(SplitScreenName);
         var manager = go.AddComponent<SplitScreenManager>();
         manager.backdropCamera = mainCam;
-        manager.targets.AddRange(targets);
         Undo.RegisterCreatedObjectUndo(go, "Create Split Screen");
         return manager;
     }

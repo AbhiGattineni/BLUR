@@ -14,6 +14,8 @@ public class AIOpponent : MonoBehaviour
     public float reachDistance = 10f;
     [Tooltip("Angle to the waypoint (degrees) that gives full steering.")]
     public float fullSteerAngle = 25f;
+    [Tooltip("Side offset from the centerline to drive at (meters, + = outside of the oval). Keeps AI cars in their lanes.")]
+    public float laneOffset = 0f;
 
     CarController car;
     Rigidbody rb;
@@ -44,14 +46,14 @@ public class AIOpponent : MonoBehaviour
 
     void Update()
     {
-        Vector3 local = transform.InverseTransformPoint(waypoints.GetChild(next).position);
+        Vector3 local = transform.InverseTransformPoint(TargetPoint(next));
         float flatDistance = new Vector2(local.x, local.z).magnitude;
 
         // Move on once the waypoint is close or already behind the car.
         if (flatDistance < reachDistance || local.z < 0f)
         {
             next = (next + 1) % waypoints.childCount;
-            local = transform.InverseTransformPoint(waypoints.GetChild(next).position);
+            local = transform.InverseTransformPoint(TargetPoint(next));
         }
 
         float angle = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
@@ -61,6 +63,13 @@ public class AIOpponent : MonoBehaviour
         float throttle = speed < targetSpeed ? 1f : 0f; // full throttle below target, coast above
 
         car.SetInput(throttle, steer);
+    }
+
+    // Waypoint position shifted sideways by laneOffset (waypoints face along the track).
+    Vector3 TargetPoint(int index)
+    {
+        Transform wp = waypoints.GetChild(index);
+        return wp.position + wp.right * laneOffset;
     }
 
     int NearestWaypointAhead()

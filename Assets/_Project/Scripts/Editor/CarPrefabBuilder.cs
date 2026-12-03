@@ -32,20 +32,6 @@ public static class CarPrefabBuilder
         return prefab != null ? prefab : RebuildPrefab();
     }
 
-    // Puts a copy of the prefab in the open scene with its own color and player slot.
-    public static GameObject SpawnCar(string name, Vector3 position, Quaternion rotation, Color color, int playerSlot)
-    {
-        var car = (GameObject)PrefabUtility.InstantiatePrefab(GetOrCreatePrefab());
-        car.name = name;
-        car.transform.SetPositionAndRotation(position, rotation);
-        var setup = car.GetComponent<CarSetup>();
-        setup.color = color;
-        setup.playerSlot = playerSlot;
-        setup.ApplyColor();
-        PrefabUtility.RecordPrefabInstancePropertyModifications(setup);
-        return car;
-    }
-
     // The car: Rigidbody + one BoxCollider + driving scripts on the root, primitive visuals as children.
     static GameObject BuildCarObject()
     {

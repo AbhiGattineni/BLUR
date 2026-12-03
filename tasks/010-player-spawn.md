@@ -1,6 +1,6 @@
 # Task 010 — Player assignment + spawn
 
-Status: TODO
+Status: DONE (code committed; waiting for the user to check it in the Unity Editor)
 Owner: Claude
 
 ## Goal
@@ -43,4 +43,26 @@ Design reference: `docs/GAME_DESIGN.md`, Section 5 Phase 1 and Section 7 Race st
 
 ## What changed
 
-(none yet — Claude fills this in: files touched, how it was verified)
+Files:
+
+- Added `Assets/_Project/Scripts/SpawnManager.cs`. On Play it spawns 4 cars from `Car.prefab` onto the grid in slot order (`Car_P1` to `Car_P4`), facing along the track. Colors: P1 orange, P2 blue, P3 green, P4 magenta.
+  - Slot 1 is the keyboard. Slots 2 to 4 are the 1st to 3rd gamepad, in the order they were connected. Each car's `CarInput` is limited to its own device.
+  - A slot with no controller gets `AIOpponent` (the name ends in `_AI`) and drives itself.
+  - Human cars get a split-screen view each: keyboard only means one full-screen view.
+  - Testing option **Show AI Car Views**: tick it to give AI cars a quadrant too, so you can see the 4-way split with only a keyboard. Off by default.
+  - Gamepads must be connected before pressing Play; slots are assigned once, at the start.
+- Changed `Assets/_Project/Scripts/AIOpponent.cs`: added `laneOffset`. Each AI car follows the waypoints shifted sideways to its grid lane (inner -3.5 m, outer +3.5 m), so the 3 AI cars don't all converge on the centerline and crash into each other.
+- Changed `Assets/_Project/Scripts/Editor/SetupPrototypeScene.cs`:
+  - Builds `PrototypeTrack/StartGrid` with `Slot_P1` to `Slot_P4` in two rows (6 m and 14 m behind the line; odd slots on the inner lane, even slots on the outer lane).
+  - Builds a `SpawnManager` wired to the prefab, grid, waypoints and `SplitScreen`.
+  - No longer puts `PlayerCar` or `AICar` in the scene, and removes them if an earlier run left them there.
+- Changed `Assets/_Project/Scripts/Editor/CarPrefabBuilder.cs`: removed the now-unused edit-time `SpawnCar`.
+
+How it was verified: Claude can't run the Unity Editor or compile C# here, so this hasn't been playtested. Slot assignment and grid maths were checked by hand.
+
+How to verify:
+
+1. Run **BLUR > Setup Prototype Scene**, then save.
+2. Press Play with only the keyboard. Four cars should be on the grid. You drive the orange `Car_P1` in a full-screen view, and the blue, green and magenta cars (`_AI`) race on their own and complete laps.
+3. With a gamepad connected before Play: `Car_P2` (blue) has no `_AI` tag. The gamepad drives only the blue car, the keyboard drives only the orange one, and the screen splits.
+4. Optional: tick **Show AI Car Views** on `SpawnManager` to see 4 quadrants with only a keyboard.
