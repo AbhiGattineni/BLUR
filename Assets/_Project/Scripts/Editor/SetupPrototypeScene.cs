@@ -310,6 +310,7 @@ public static class SetupPrototypeScene
 
         var go = new GameObject(SplitScreenName);
         var manager = go.AddComponent<SplitScreenManager>();
+        go.AddComponent<FpsCounter>(); // task 012: frame rate readout for the split-screen test
         manager.backdropCamera = mainCam;
         Undo.RegisterCreatedObjectUndo(go, "Create Split Screen");
         return manager;
