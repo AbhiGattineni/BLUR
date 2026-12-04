@@ -65,6 +65,7 @@ public static class SetupPrototypeScene
         var spawnGo = new GameObject(SpawnManagerName);
         var spawn = spawnGo.AddComponent<SpawnManager>();
         spawn.carPrefab = CarPrefabBuilder.GetOrCreatePrefab();
+        spawn.carSpecs = CarPrefabBuilder.GetOrCreateCarSpecs();
         spawn.gridSlots = grid;
         spawn.laneOffsets = new[] { -LaneOffset, LaneOffset, -LaneOffset, LaneOffset };
         spawn.waypoints = waypoints;

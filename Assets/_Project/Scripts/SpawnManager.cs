@@ -24,7 +24,10 @@ public class SpawnManager : MonoBehaviour
 
     public SplitScreenManager splitScreen;
 
-    [Tooltip("Body color for slots 1-4.")]
+    [Tooltip("Fictional vehicle specs (Assets/_Project/Cars/). Cycled across spawned cars.")]
+    public CarSpec[] carSpecs;
+
+    [Tooltip("Body color for slots 1-4 (used if no CarSpec is assigned).")]
     public Color[] colors =
     {
         new Color(1f, 0.45f, 0f),    // P1 orange
@@ -60,7 +63,14 @@ public class SpawnManager : MonoBehaviour
             var setup = car.GetComponent<CarSetup>();
             if (setup != null)
             {
-                setup.Setup(colors[i % colors.Length], slot);
+                if (carSpecs != null && carSpecs.Length > 0 && carSpecs[i % carSpecs.Length] != null)
+                {
+                    setup.ApplySpec(carSpecs[i % carSpecs.Length], slot);
+                }
+                else
+                {
+                    setup.Setup(colors[i % colors.Length], slot);
+                }
             }
 
             var health = car.GetComponent<CarHealth>();
