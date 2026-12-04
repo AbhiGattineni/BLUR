@@ -58,6 +58,7 @@ public class SplitScreenManager : MonoBehaviour
 
         SetupBackdrop();
 
+        var raceManager = FindFirstObjectByType<RaceManager>();
         int count = Mathf.Min(targets.Count, MaxPlayers);
         bool isSplitScreen = count > 1;
         for (int i = 0; i < count; i++)
@@ -94,10 +95,12 @@ public class SplitScreenManager : MonoBehaviour
 
             // This player's HUD, drawn inside this camera's quadrant only.
             var hud = go.AddComponent<PlayerHUD>();
+            hud.carObject = car.gameObject;
             hud.lapTimer = car.GetComponent<LapTimer>();
             hud.powerUps = holder;
             hud.carHealth = car.GetComponent<CarHealth>();
             hud.carController = car.GetComponent<CarController>();
+            hud.raceManager = raceManager;
         }
     }
 

@@ -171,6 +171,14 @@ public static class TrackBuilder
         spawn.splitScreen = splitScreen;
         Undo.RegisterCreatedObjectUndo(spawnGo, "Create Spawn Manager");
 
+        var raceGo = new GameObject("RaceManager");
+        var race = raceGo.AddComponent<RaceManager>();
+        race.totalLaps = 3;
+        race.countdownSeconds = 3f;
+        race.spawnManager = spawn;
+        race.trackInfo = info;
+        Undo.RegisterCreatedObjectUndo(raceGo, "Create Race Manager");
+
         Selection.activeGameObject = spawnGo;
         EditorSceneManager.MarkSceneDirty(root.scene);
         Debug.Log("BLUR: Built track '" + preset.displayName + "' (" + Mathf.RoundToInt(loop.totalLength) + " m). Save (Ctrl+S), then press Play.");

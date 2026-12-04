@@ -1,22 +1,26 @@
 using UnityEngine;
 
 // One player's HUD, drawn inside that player's camera viewport (its split-screen quadrant).
-// Shows held power-up (top left), LAP / LAST / BEST times (top right),
-// vehicle health bar (bottom left), and speed readout (bottom right).
+// Shows held power-up & combat status (top left), live Position + Lap counter + Lap times (top right),
+// vehicle health bar (bottom left), speedometer (bottom right), and WRONG WAY / FINISHED alerts.
 [RequireComponent(typeof(Camera))]
 public class PlayerHUD : MonoBehaviour
 {
+    public GameObject carObject;
     public LapTimer lapTimer;
     public PowerUpHolder powerUps;
     public CarHealth carHealth;
     public CarController carController;
+    public RaceManager raceManager;
     public Color nitroColor = new Color(0.2f, 0.9f, 1f);
 
     Camera cam;
     GUIStyle powerUpStyle;
     GUIStyle lapStyle;
+    GUIStyle posStyle;
     GUIStyle speedStyle;
     GUIStyle statusStyle;
+    GUIStyle alertStyle;
     Texture2D whiteTex;
 
     void Awake()
@@ -72,16 +76,44 @@ public class PlayerHUD : MonoBehaviour
             }
         }
 
-        // Top-right: Lap times
+        // Top-right: Live race position, lap progress, and lap times
+        float rightY = area.y + pad;
+        float rightW = area.width * 0.45f;
+        if (raceManager != null && carObject != null && raceManager.RacerCount > 0)
+        {
+            int pos = raceManager.GetPosition(carObject);
+            int curLap = lapTimer != null ? Mathf.Min(lapTimer.CompletedLaps + 1, raceManager.totalLaps) : 1;
+            posStyle.fontSize = Mathf.Max(16, Mathf.RoundToInt(area.height * 0.045f));
+            string header = RaceManager.Ordinal(pos) + " / " + raceManager.RacerCount + "   LAP " + curLap + "/" + raceManager.totalLaps;
+            GUI.Label(new Rect(area.xMax - rightW - pad, rightY, rightW, posStyle.fontSize * 1.4f), header, posStyle);
+            rightY += posStyle.fontSize * 1.45f;
+        }
+
         if (lapTimer != null)
         {
-            lapStyle.fontSize = Mathf.Max(13, Mathf.RoundToInt(area.height * 0.03f));
+            lapStyle.fontSize = Mathf.Max(12, Mathf.RoundToInt(area.height * 0.028f));
             string text =
                 "LAP   " + (lapTimer.IsLapRunning ? LapTimer.Format(lapTimer.CurrentLapTime) : LapTimer.Format(-1f)) + "\n" +
                 "LAST  " + LapTimer.Format(lapTimer.LastLapTime) + "\n" +
                 "BEST  " + LapTimer.Format(lapTimer.BestLapTime);
-            float width = area.width * 0.42f;
-            GUI.Label(new Rect(area.xMax - width - pad, area.y + pad, width, lapStyle.fontSize * 5f), text, lapStyle);
+            GUI.Label(new Rect(area.xMax - rightW - pad, rightY, rightW, lapStyle.fontSize * 5f), text, lapStyle);
+        }
+
+        // Center alert: FINISHED (if individual player finished before race end) or WRONG WAY
+        if (raceManager != null && carObject != null && raceManager.State == RaceManager.RaceState.Racing &&
+            raceManager.HasCarFinished(carObject, out int finishRank))
+        {
+            alertStyle.fontSize = Mathf.Max(22, Mathf.RoundToInt(area.height * 0.065f));
+            alertStyle.normal.textColor = new Color(0.25f, 1f, 0.45f);
+            GUI.Label(new Rect(area.x, area.y + area.height * 0.35f, area.width, alertStyle.fontSize * 1.5f),
+                "FINISHED — " + RaceManager.Ordinal(finishRank).ToUpperInvariant(), alertStyle);
+        }
+        else if (lapTimer != null && lapTimer.IsWrongWay &&
+                 (raceManager == null || raceManager.State == RaceManager.RaceState.Racing))
+        {
+            alertStyle.fontSize = Mathf.Max(20, Mathf.RoundToInt(area.height * 0.06f));
+            alertStyle.normal.textColor = new Color(1f, 0.25f, 0.2f);
+            GUI.Label(new Rect(area.x, area.y + area.height * 0.32f, area.width, alertStyle.fontSize * 1.5f), "WRONG WAY!", alertStyle);
         }
 
         // Bottom-left: Vehicle health bar
@@ -124,11 +156,14 @@ public class PlayerHUD : MonoBehaviour
             return;
         }
         powerUpStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
+        posStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperRight };
+        posStyle.normal.textColor = new Color(1f, 0.9f, 0.25f);
         lapStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperRight };
         lapStyle.normal.textColor = Color.white;
         speedStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.LowerRight };
         speedStyle.normal.textColor = Color.white;
         statusStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.LowerLeft };
+        alertStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
     }
 
     void DrawRect(Rect rect, Color color)
