@@ -148,7 +148,10 @@ public static class SetupPrototypeScene
         ground.name = "Ground";
         ground.transform.SetParent(parent, false);
         ground.transform.localScale = new Vector3(30f, 1f, 30f); // 300 x 300 meters
-        ground.GetComponent<Renderer>().sharedMaterial = CarPrefabBuilder.GetOrCreateMaterial("Grass", new Color(0.3f, 0.45f, 0.28f));
+        var mr = ground.GetComponent<Renderer>();
+        mr.sharedMaterial = CarPrefabBuilder.GetOrCreateMaterial("Grass", new Color(0.3f, 0.45f, 0.28f));
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        GameObjectUtility.SetStaticEditorFlags(ground, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
     }
 
     static void BuildRoad(Transform parent)
@@ -158,6 +161,7 @@ public static class SetupPrototypeScene
         var mat = CarPrefabBuilder.GetOrCreateMaterial("Road", new Color(0.18f, 0.18f, 0.2f));
         // Visual only: the car drives on the ground collider, so segment joins cause no bumps.
         BuildStrip(road.transform, "RoadSegment", 0f, RoadWidth, 0.02f, 0.01f, 0.5f, mat, null, false);
+        MeshCombineUtility.CombineByMaterial(road, "Prototype_Road", castShadows: false, keepColliders: false);
     }
 
     static void BuildBarriers(Transform parent)
@@ -169,6 +173,7 @@ public static class SetupPrototypeScene
         float offset = RoadWidth * 0.5f + BarrierThickness * 0.5f;
         BuildStrip(barriers.transform, "Outer", offset, BarrierThickness, BarrierHeight, BarrierHeight * 0.5f, BarrierThickness, red, white, true);
         BuildStrip(barriers.transform, "Inner", -offset, BarrierThickness, BarrierHeight, BarrierHeight * 0.5f, BarrierThickness, red, white, true);
+        MeshCombineUtility.CombineByMaterial(barriers, "Prototype_Barriers", castShadows: true, keepColliders: true);
     }
 
     // Lays cube segments along the loop at a sideways offset from the centerline.
@@ -208,7 +213,9 @@ public static class SetupPrototypeScene
         line.transform.position = p + Vector3.up * 0.025f;
         line.transform.rotation = Quaternion.LookRotation(f, Vector3.up);
         line.transform.localScale = new Vector3(RoadWidth, 0.02f, 1.5f);
-        line.GetComponent<Renderer>().sharedMaterial = CarPrefabBuilder.GetOrCreateMaterial("StartLine", Color.white);
+        var mr = line.GetComponent<Renderer>();
+        mr.sharedMaterial = CarPrefabBuilder.GetOrCreateMaterial("StartLine", Color.white);
+        mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
     // Empty GameObjects on the centerline, children of "Waypoints", in driving order. WP_00 is on the start line.

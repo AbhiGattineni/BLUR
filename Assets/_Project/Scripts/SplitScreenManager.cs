@@ -17,6 +17,12 @@ public class SplitScreenManager : MonoBehaviour
     public Camera backdropCamera;
     public Color backdropColor = Color.black;
 
+    [Header("Split-screen performance (Task 012)")]
+    [Tooltip("Far clip plane for player cameras. Tighter clip reduces overdraw across 4 views.")]
+    public float splitScreenFarClip = 350f;
+    [Tooltip("Disable per-camera MSAA and HDR when 2+ split-screen views are active to keep 60 FPS.")]
+    public bool optimizeSplitScreenCameras = true;
+
     readonly List<FollowCamera> playerCameras = new List<FollowCamera>();
 
     // The follow camera for each player, in the same order as the targets.
@@ -53,6 +59,7 @@ public class SplitScreenManager : MonoBehaviour
         SetupBackdrop();
 
         int count = Mathf.Min(targets.Count, MaxPlayers);
+        bool isSplitScreen = count > 1;
         for (int i = 0; i < count; i++)
         {
             Transform car = targets[i];
@@ -66,6 +73,13 @@ public class SplitScreenManager : MonoBehaviour
             var cam = go.AddComponent<Camera>();
             cam.rect = ViewportFor(i, count);
             cam.depth = i; // above the backdrop (-10)
+            cam.farClipPlane = splitScreenFarClip;
+            cam.useOcclusionCulling = true;
+            if (optimizeSplitScreenCameras && isSplitScreen)
+            {
+                cam.allowMSAA = false;
+                cam.allowHDR = false;
+            }
 
             var follow = go.AddComponent<FollowCamera>();
             var setup = car.GetComponent<CarSetup>();
