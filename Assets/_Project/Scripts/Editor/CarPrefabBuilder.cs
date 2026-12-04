@@ -41,6 +41,7 @@ public static class CarPrefabBuilder
         box.center = new Vector3(0f, 0.6f, 0f);
         box.size = new Vector3(2.3f, 1.2f, 4f);
         car.AddComponent<CarController>();
+        car.AddComponent<CarHealth>();
         var input = car.AddComponent<CarInput>();
         input.actions = LoadInputActions();
         car.AddComponent<PowerUpHolder>();

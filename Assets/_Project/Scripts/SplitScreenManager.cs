@@ -96,6 +96,8 @@ public class SplitScreenManager : MonoBehaviour
             var hud = go.AddComponent<PlayerHUD>();
             hud.lapTimer = car.GetComponent<LapTimer>();
             hud.powerUps = holder;
+            hud.carHealth = car.GetComponent<CarHealth>();
+            hud.carController = car.GetComponent<CarController>();
         }
     }
 

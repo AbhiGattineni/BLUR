@@ -63,6 +63,13 @@ public class SpawnManager : MonoBehaviour
                 setup.Setup(colors[i % colors.Length], slot);
             }
 
+            var health = car.GetComponent<CarHealth>();
+            if (health != null)
+            {
+                health.SetRespawnWaypoints(waypoints);
+                health.RememberSafePose(grid.position, grid.rotation);
+            }
+
             bool human = SlotHasController(slot);
             if (!human)
             {

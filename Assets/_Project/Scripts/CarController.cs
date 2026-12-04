@@ -42,6 +42,16 @@ public class CarController : MonoBehaviour
     float throttleInput;
     float steerInput;
 
+    // Live forward speed in m/s (negative when reversing) and km/h for HUD/AI.
+    public float ForwardSpeed { get; private set; }
+    public float SpeedKmh => Mathf.Abs(ForwardSpeed) * 3.6f;
+
+    // Control lock (used during race countdown, wreck, and post-finish).
+    public bool IsControlLocked { get; private set; }
+    public bool IsBoosting => boosting;
+    public bool IsSlowed => slowTimeLeft > 0f;
+    public bool IsSpinningOut => spinOutTimeLeft > 0f;
+
     // Called every frame by CarInput or AIOpponent: throttle -1..1 (negative = brake/reverse), steer -1..1 (negative = left).
     public void SetInput(float throttle, float steer)
     {
@@ -49,13 +59,36 @@ public class CarController : MonoBehaviour
         steerInput = Mathf.Clamp(steer, -1f, 1f);
     }
 
+    public void SetControlLocked(bool locked)
+    {
+        IsControlLocked = locked;
+        if (locked)
+        {
+            throttleInput = 0f;
+            steerInput = 0f;
+            StopBoost();
+        }
+    }
+
     // Boost (used by Nitro): raises top speed and pushes the car forward.
     bool boosting;
     float boostTopSpeedMultiplier = 1f;
     float boostAcceleration;
 
+    // Slow (used by Shock): temporarily caps top speed.
+    float slowTimeLeft;
+    float slowMultiplier = 1f;
+
+    // Spin-out (used by Mine / Shunt): temporarily spins the car and sheds speed.
+    float spinOutTimeLeft;
+    float spinOutRate;
+
     public void StartBoost(float topSpeedMultiplier, float acceleration)
     {
+        if (IsControlLocked || IsSpinningOut)
+        {
+            return;
+        }
         boosting = true;
         boostTopSpeedMultiplier = topSpeedMultiplier;
         boostAcceleration = acceleration;
@@ -65,6 +98,47 @@ public class CarController : MonoBehaviour
     {
         boosting = false;
         boostTopSpeedMultiplier = 1f;
+    }
+
+    public void ApplySlow(float speedMultiplier, float duration)
+    {
+        float clamped = Mathf.Clamp(speedMultiplier, 0.2f, 1f);
+        if (slowTimeLeft <= 0f || clamped < slowMultiplier)
+        {
+            slowMultiplier = clamped;
+        }
+        slowTimeLeft = Mathf.Max(slowTimeLeft, duration);
+    }
+
+    public void ApplySpinOut(float duration, float degreesPerSecond = 540f)
+    {
+        StopBoost();
+        spinOutTimeLeft = Mathf.Max(spinOutTimeLeft, duration);
+        spinOutRate = degreesPerSecond;
+    }
+
+    public void ClearStatusEffects()
+    {
+        StopBoost();
+        slowTimeLeft = 0f;
+        slowMultiplier = 1f;
+        spinOutTimeLeft = 0f;
+        spinOutRate = 0f;
+    }
+
+    // Clean physics-safe teleport (used by wreck respawn and AI stuck recovery).
+    public void TeleportTo(Vector3 position, Quaternion rotation)
+    {
+        ClearStatusEffects();
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.position = position;
+            rb.rotation = rotation;
+        }
+        transform.SetPositionAndRotation(position, rotation);
+        ForwardSpeed = 0f;
     }
 
     void Awake()
@@ -97,12 +171,27 @@ public class CarController : MonoBehaviour
 
     void FixedUpdate()
     {
+        float dt = Time.fixedDeltaTime;
+
+        if (slowTimeLeft > 0f)
+        {
+            slowTimeLeft -= dt;
+            if (slowTimeLeft <= 0f)
+            {
+                slowTimeLeft = 0f;
+                slowMultiplier = 1f;
+            }
+        }
+
+        if (spinOutTimeLeft > 0f)
+        {
+            spinOutTimeLeft = Mathf.Max(0f, spinOutTimeLeft - dt);
+        }
+
         if (!IsGrounded())
         {
             return; // In the air: let gravity do its thing.
         }
-
-        float dt = Time.fixedDeltaTime;
 
         Vector3 forward = transform.forward;
         forward.y = 0f;
@@ -113,8 +202,28 @@ public class CarController : MonoBehaviour
         float forwardSpeed = Vector3.Dot(velocity, forward);
         float sideSpeed = Vector3.Dot(velocity, right);
 
+        if (IsControlLocked)
+        {
+            forwardSpeed = Mathf.MoveTowards(forwardSpeed, 0f, brakeForce * dt);
+            sideSpeed = Mathf.MoveTowards(sideSpeed, 0f, brakeForce * dt);
+            rb.linearVelocity = forward * forwardSpeed + right * sideSpeed + Vector3.up * velocity.y;
+            ForwardSpeed = forwardSpeed;
+            return;
+        }
+
+        if (spinOutTimeLeft > 0f)
+        {
+            // Shed speed and spin uncontrollably while spinning out.
+            Vector3 flatVel = new Vector3(velocity.x, 0f, velocity.z);
+            flatVel = Vector3.MoveTowards(flatVel, Vector3.zero, brakeForce * 0.6f * dt);
+            rb.linearVelocity = new Vector3(flatVel.x, velocity.y, flatVel.z);
+            rb.MoveRotation(rb.rotation * Quaternion.Euler(0f, spinOutRate * dt, 0f));
+            ForwardSpeed = Vector3.Dot(flatVel, forward);
+            return;
+        }
+
         // --- Throttle, brake, reverse ---
-        float maxForwardSpeed = topSpeed * boostTopSpeedMultiplier;
+        float maxForwardSpeed = topSpeed * boostTopSpeedMultiplier * slowMultiplier;
         if (boosting && throttleInput >= -0.01f)
         {
             // Boost pushes the car forward on its own; braking cancels the push.
@@ -125,7 +234,7 @@ public class CarController : MonoBehaviour
             if (forwardSpeed < -0.5f)
                 forwardSpeed = Mathf.MoveTowards(forwardSpeed, 0f, brakeForce * throttleInput * dt);
             else if (forwardSpeed > maxForwardSpeed)
-                forwardSpeed = Mathf.MoveTowards(forwardSpeed, maxForwardSpeed, coastDrag * dt); // ease down after a boost
+                forwardSpeed = Mathf.MoveTowards(forwardSpeed, maxForwardSpeed, coastDrag * 2f * dt); // ease down after a boost or slow
             else
                 forwardSpeed = Mathf.MoveTowards(forwardSpeed, maxForwardSpeed, acceleration * throttleInput * dt);
         }
@@ -146,6 +255,7 @@ public class CarController : MonoBehaviour
         sideSpeed *= Mathf.Clamp01(1f - grip * dt);
 
         rb.linearVelocity = forward * forwardSpeed + right * sideSpeed + Vector3.up * velocity.y;
+        ForwardSpeed = forwardSpeed;
 
         // --- Steering ---
         float absSpeed = Mathf.Abs(forwardSpeed);
