@@ -44,12 +44,32 @@ public class PlayerHUD : MonoBehaviour
         EnsureStyles();
         float pad = Mathf.Max(12f, area.height * 0.03f);
 
-        // Top-left: Power-up readiness
-        if (powerUps != null && powerUps.HasNitro)
+        // Top-left: Held power-up & active combat statuses
+        if (powerUps != null)
         {
-            powerUpStyle.normal.textColor = nitroColor;
-            powerUpStyle.fontSize = Mathf.Max(16, Mathf.RoundToInt(area.height * 0.04f));
-            GUI.Label(new Rect(area.x + pad, area.y + pad, area.width * 0.5f, powerUpStyle.fontSize * 1.5f), "NITRO READY", powerUpStyle);
+            powerUpStyle.fontSize = Mathf.Max(15, Mathf.RoundToInt(area.height * 0.04f));
+            float y = area.y + pad;
+
+            if (powerUps.HasPowerUp)
+            {
+                powerUpStyle.normal.textColor = PowerUpInfo.ColorFor(powerUps.HeldPowerUp);
+                string label = PowerUpInfo.DisplayName(powerUps.HeldPowerUp) + " READY";
+                GUI.Label(new Rect(area.x + pad, y, area.width * 0.55f, powerUpStyle.fontSize * 1.4f), label, powerUpStyle);
+                y += powerUpStyle.fontSize * 1.35f;
+            }
+
+            if (powerUps.IsShieldActive)
+            {
+                powerUpStyle.normal.textColor = PowerUpInfo.ColorFor(PowerUpType.Shield);
+                GUI.Label(new Rect(area.x + pad, y, area.width * 0.55f, powerUpStyle.fontSize * 1.3f), "SHIELD ACTIVE", powerUpStyle);
+                y += powerUpStyle.fontSize * 1.25f;
+            }
+
+            if (carController != null && carController.IsSlowed)
+            {
+                powerUpStyle.normal.textColor = PowerUpInfo.ColorFor(PowerUpType.Shock);
+                GUI.Label(new Rect(area.x + pad, y, area.width * 0.55f, powerUpStyle.fontSize * 1.3f), "SHOCKED!", powerUpStyle);
+            }
         }
 
         // Top-right: Lap times

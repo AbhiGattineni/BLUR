@@ -256,26 +256,47 @@ public static class SetupPrototypeScene
         }
     }
 
-    // One Nitro pickup on the front straight, 35 m after the start line, across the middle of the road.
+    // Two rows of 3 power-up pads covering all 6 MVP power-ups (front straight and back straight).
     static void BuildNitroPickup(Transform parent)
     {
-        PointAt(NitroPickupDistance, out Vector3 p, out Vector3 f);
-        var pickup = new GameObject("NitroPickup");
-        pickup.transform.SetParent(parent, false);
-        pickup.transform.position = p;
-        pickup.transform.rotation = Quaternion.LookRotation(f, Vector3.up);
+        var pickupsRoot = new GameObject("PowerUps");
+        pickupsRoot.transform.SetParent(parent, false);
 
-        var trigger = pickup.AddComponent<BoxCollider>();
-        trigger.isTrigger = true;
-        trigger.center = new Vector3(0f, 1.5f, 0f);
-        trigger.size = new Vector3(10f, 3f, 3f); // wide enough to catch a car in either lane
+        Material sharedMat = CarPrefabBuilder.GetOrCreateMaterial("PowerUpPad", Color.white);
+        float[] rowDistances = { NitroPickupDistance, PathLength * 0.5f + 25f };
+        float[] laneOffsets = { -4.5f, 0f, 4.5f };
 
-        var visual = CarPrefabBuilder.AddPart(pickup, "Visual", PrimitiveType.Cube, new Vector3(0f, 1.3f, 0f),
-            new Vector3(45f, 0f, 45f), new Vector3(1.2f, 1.2f, 1.2f),
-            CarPrefabBuilder.GetOrCreateMaterial("Nitro", new Color(0.2f, 0.9f, 1f)));
+        int idx = 0;
+        for (int row = 0; row < rowDistances.Length; row++)
+        {
+            PointAt(rowDistances[row], out Vector3 p, out Vector3 f);
+            Vector3 right = RightOf(f);
 
-        var nitro = pickup.AddComponent<NitroPickup>();
-        nitro.visual = visual;
+            for (int lane = 0; lane < laneOffsets.Length; lane++)
+            {
+                PowerUpType type = PowerUpInfo.AllPlayable[idx % PowerUpInfo.AllPlayable.Length];
+                idx++;
+
+                var pickup = new GameObject("Pickup_" + type);
+                pickup.transform.SetParent(pickupsRoot.transform, false);
+                pickup.transform.position = p + right * laneOffsets[lane];
+                pickup.transform.rotation = Quaternion.LookRotation(f, Vector3.up);
+
+                var trigger = pickup.AddComponent<BoxCollider>();
+                trigger.isTrigger = true;
+                trigger.center = new Vector3(0f, 1.4f, 0f);
+                trigger.size = new Vector3(3.4f, 2.8f, 3.0f);
+
+                var visual = CarPrefabBuilder.AddPart(pickup, "Visual", PrimitiveType.Cube, new Vector3(0f, 1.3f, 0f),
+                    new Vector3(45f, 0f, 45f), new Vector3(1.2f, 1.2f, 1.2f), sharedMat);
+                visual.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+                var comp = pickup.AddComponent<PowerUpPickup>();
+                comp.powerUpType = type;
+                comp.visual = visual;
+                comp.ApplyColor();
+            }
+        }
     }
 
     // 4 grid slots in two rows: P1 front inner, P2 front outer, P3 back inner, P4 back outer.
