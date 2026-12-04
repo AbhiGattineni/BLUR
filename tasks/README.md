@@ -9,7 +9,8 @@ Tasks run in groups of 5 to 10. One Claude run takes one whole group, in order, 
 | Group | Tasks | What it is | Status |
 |---|---|---|---|
 | 1 | 001-006 | Phase 0 prototype | In progress (002-005 done; waiting on the user for 001 and 006) |
-| 2 | 007-013 | Phase 1: split-screen + 4 controllers | In progress (007-011 done; 012 waiting on the user's FPS measurement; 013 is the user's playtest) |
+| 2 | 007-013 | Phase 1: split-screen + 4 controllers | In progress (007-012 code done incl. proactive FPS optimization; 013 is the user's playtest) |
+| 3 | 014-020 | Phase 2: 6 power-ups, damage, 6 cars, 3 tracks, 8-car race | In progress (014-019 code done & Roslyn compile-checked; 020 is the user's playtest) |
 
 ## How a group is done
 
@@ -37,8 +38,15 @@ Standing rule: commit, push, and deploy every change, every time. A group is not
 | 009 | 4-player split-screen rendering | Claude | DONE (code committed; waiting for the user to check it in the Unity Editor) |
 | 010 | Player assignment + spawn | Claude | DONE (code committed; waiting for the user to check it in the Unity Editor) |
 | 011 | Per-player HUD | Claude | DONE (code committed; waiting for the user to check it in the Unity Editor) |
-| 012 | Split-screen FPS test + performance pass | Claude | DOING (FPS readout done; waiting for the user's FPS measurement) |
+| 012 | Split-screen FPS test + performance pass | Claude | DONE (proactive mesh-combining & camera pass committed; waiting for user's hardware FPS measurement) |
 | 013 | Phase 1 playtest pass | User + Claude | TODO |
+| 014 | Vehicle health, damage, wreck & respawn | Claude | DONE (code committed; waiting for Unity Editor verification) |
+| 015 | All 6 combat power-ups (Shunt, Nitro, Shield, Shock, Repair, Mine) | Claude | DONE (code committed; waiting for Unity Editor verification) |
+| 016 | 6 fictional arcade cars (`CarSpec` roster + silhouettes) | Claude | DONE (code committed; waiting for Unity Editor verification) |
+| 017 | 3 distinct playable tracks (`TrackBuilder` + themed environments) | Claude | DONE (code committed; waiting for Unity Editor verification) |
+| 018 | 8-car racing grid & combat-capable AI opponents | Claude | DONE (code committed; waiting for Unity Editor verification) |
+| 019 | 3-lap race structure, live positions, countdown & results screen | Claude | DONE (code committed; waiting for Unity Editor verification) |
+| 020 | Phase 2 combat & tracks playtest pass | User + Claude | TODO |
 
 ## Status meanings
 
